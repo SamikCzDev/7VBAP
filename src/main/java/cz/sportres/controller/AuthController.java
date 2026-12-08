@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Autentizace")
+@Tag(name = "Authentication")
 public class AuthController {
 
     private final AuthService authService;
@@ -27,13 +27,13 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Registrace nového uživatele; vrací rovnou i přihlašovací token")
+    @Operation(summary = "Register a new user; the response already contains a login token")
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Přihlášení; vrací JWT pro hlavičku Authorization: Bearer <token>")
+    @Operation(summary = "Log in; returns a JWT for the Authorization: Bearer <token> header")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }

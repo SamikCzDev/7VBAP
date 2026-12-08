@@ -12,8 +12,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
- * Chyby 401/403 vznikají ve filtrech Spring Security, tedy mimo controllery. Předáním do
- * {@link HandlerExceptionResolver} je zpracuje stejný handler jako ostatní chyby API.
+ * 401/403 errors are raised in the Spring Security filters, i.e. outside the controllers.
+ * Delegating them to the {@link HandlerExceptionResolver} lets the same handler process them
+ * as every other API error.
  */
 @Component
 public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {

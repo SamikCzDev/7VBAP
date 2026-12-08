@@ -10,7 +10,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
-/** Vydává podepsané JWT (HS256). Ověření příchozích tokenů zajišťuje resource server. */
+/** Issues signed JWTs (HS256). Incoming tokens are verified by the resource server. */
 @Service
 public class JwtTokenService {
 

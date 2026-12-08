@@ -8,6 +8,7 @@ import cz.sportres.exception.ResourceNotFoundException;
 import cz.sportres.mapper.EquipmentMapper;
 import cz.sportres.repository.EquipmentRepository;
 import cz.sportres.repository.ReservationRepository;
+import cz.sportres.repository.VenueRepository;
 import cz.sportres.service.EquipmentService;
 import java.util.List;
 import org.springframework.data.domain.Sort;
@@ -20,13 +21,16 @@ public class EquipmentServiceImpl implements EquipmentService {
 
     private final EquipmentRepository equipmentRepository;
     private final ReservationRepository reservationRepository;
+    private final VenueRepository venueRepository;
     private final EquipmentMapper equipmentMapper;
 
     public EquipmentServiceImpl(EquipmentRepository equipmentRepository,
                                 ReservationRepository reservationRepository,
+                                VenueRepository venueRepository,
                                 EquipmentMapper equipmentMapper) {
         this.equipmentRepository = equipmentRepository;
         this.reservationRepository = reservationRepository;
+        this.venueRepository = venueRepository;
         this.equipmentMapper = equipmentMapper;
     }
 
@@ -69,18 +73,22 @@ public class EquipmentServiceImpl implements EquipmentService {
     @Transactional
     public void delete(Long id) {
         Equipment equipment = getEquipment(id);
+        if (venueRepository.existsByEquipmentId(id)) {
+            throw new ConflictException(
+                    "Equipment '" + equipment.getName() + "' cannot be deleted, it is offered by a venue");
+        }
         if (reservationRepository.existsByItemsEquipmentId(id)) {
             throw new ConflictException(
-                    "Vybavení '" + equipment.getName() + "' nelze smazat, je součástí rezervací");
+                    "Equipment '" + equipment.getName() + "' cannot be deleted, it is used in reservations");
         }
         equipmentRepository.delete(equipment);
     }
 
     private Equipment getEquipment(Long id) {
-        return equipmentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Vybavení", id));
+        return equipmentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Equipment", id));
     }
 
     private static ConflictException duplicateName(String name) {
-        return new ConflictException("Vybavení s názvem '" + name + "' již existuje");
+        return new ConflictException("Equipment named '" + name + "' already exists");
     }
 }

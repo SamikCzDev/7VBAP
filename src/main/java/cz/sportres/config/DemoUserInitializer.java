@@ -11,8 +11,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Při startu založí ukázkové účty, pokud ještě neexistují. Hesla se hashují aplikací,
- * proto účty nejsou součástí SQL migrací. Lze vypnout přes {@code app.seed-demo-users=false}.
+ * Creates the demo accounts on startup unless they already exist. Passwords are hashed by the
+ * application, which is why the accounts are not part of the SQL migrations. Can be turned off
+ * with {@code app.seed-demo-users=false}.
  */
 @Component
 @ConditionalOnProperty(name = "app.seed-demo-users", havingValue = "true")
@@ -29,8 +30,8 @@ public class DemoUserInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        createIfMissing("admin@sportres.cz", "Admin123!", "Správce systému", Role.ADMIN);
-        createIfMissing("user@sportres.cz", "User1234!", "Jana Nováková", Role.USER);
+        createIfMissing("admin@sportres.cz", "Admin123!", "System Administrator", Role.ADMIN);
+        createIfMissing("user@sportres.cz", "User1234!", "Jane Novak", Role.USER);
     }
 
     private void createIfMissing(String email, String password, String fullName, Role role) {

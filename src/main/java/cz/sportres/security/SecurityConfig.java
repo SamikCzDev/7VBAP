@@ -33,7 +33,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorHandler errorHandler)
             throws Exception {
         return http
-                // API je bezstavové a token se posílá v hlavičce, CSRF ochrana proto není potřeba.
+                // The API is stateless and the token travels in a header, so CSRF protection is not needed.
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
@@ -42,7 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(CATALOG_PATHS).hasRole(Role.ADMIN.name())
                         .requestMatchers(HttpMethod.GET, "/api/users").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/**").authenticated()
-                        // statický frontend a Swagger UI
+                        // static frontend and Swagger UI
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
@@ -73,7 +73,7 @@ public class SecurityConfig {
         return new SecretKeySpec(properties.secret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
-    /** Roli z claimu tokenu převádí na autoritu {@code ROLE_<role>}. */
+    /** Maps the role claim of the token to the {@code ROLE_<role>} authority. */
     private static JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName(JwtTokenService.ROLE_CLAIM);

@@ -66,7 +66,7 @@ public class SportServiceImpl implements SportService {
     public void delete(Long id) {
         Sport sport = getSport(id);
         if (venueRepository.existsBySportsId(id)) {
-            throw new ConflictException("Sport '" + sport.getName() + "' nelze smazat, je přiřazen ke sportovišti");
+            throw new ConflictException("Sport '" + sport.getName() + "' cannot be deleted, it is assigned to a venue");
         }
         sportRepository.delete(sport);
     }
@@ -76,6 +76,6 @@ public class SportServiceImpl implements SportService {
     }
 
     private static ConflictException duplicateName(String name) {
-        return new ConflictException("Sport s názvem '" + name + "' již existuje");
+        return new ConflictException("Sport named '" + name + "' already exists");
     }
 }

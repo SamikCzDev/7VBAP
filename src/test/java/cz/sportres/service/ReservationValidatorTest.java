@@ -97,7 +97,7 @@ class ReservationValidatorTest {
 
     @Test
     void acceptsEquipmentWhenEnoughPiecesRemain() {
-        EquipmentOrder order = new EquipmentOrder(new Equipment("Raketa", BigDecimal.TEN, 5), 2);
+        EquipmentOrder order = new EquipmentOrder(new Equipment("Racket", BigDecimal.TEN, 5), 2);
         when(reservationRepository.sumReservedQuantity(any(), any(), any(), eq(null))).thenReturn(3L);
 
         assertThatCode(() -> validator.ensureEquipmentIsAvailable(
@@ -106,13 +106,13 @@ class ReservationValidatorTest {
 
     @Test
     void rejectsEquipmentWhenNotEnoughPiecesRemain() {
-        EquipmentOrder order = new EquipmentOrder(new Equipment("Raketa", BigDecimal.TEN, 5), 3);
+        EquipmentOrder order = new EquipmentOrder(new Equipment("Racket", BigDecimal.TEN, 5), 3);
         when(reservationRepository.sumReservedQuantity(any(), any(), any(), eq(null))).thenReturn(3L);
 
         assertThatThrownBy(() -> validator.ensureEquipmentIsAvailable(
                 order, TOMORROW_10, TOMORROW_10.plusHours(1), null))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("volných: 2");
+                .hasMessageContaining("available: 2");
     }
 
     private void assertInvalid(LocalDateTime start, LocalDateTime end, String expectedField) {

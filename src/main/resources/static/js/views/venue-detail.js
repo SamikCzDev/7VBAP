@@ -4,10 +4,10 @@ import { reservationForm } from '../reservation-form.js';
 import { SURFACES, esc, formatPrice, formatTime, reportError, toast, today } from '../ui.js';
 
 export async function renderVenueDetail(container, id) {
-    const [venue, equipment] = await Promise.all([api.venues.get(id), api.equipment.list()]);
+    const venue = await api.venues.get(id);
 
     container.innerHTML = `
-        <p><a href="#/">← Zpět na seznam</a></p>
+        <p><a href="#/">← Back to the list</a></p>
         <div class="page-head">
             <div>
                 <h1>${esc(venue.name)}</h1>
@@ -18,18 +18,24 @@ export async function renderVenueDetail(container, id) {
         </div>
         <div class="two-col">
             <section class="card">
-                <h2>O sportovišti</h2>
+                <h2>About the venue</h2>
                 <div class="tags">
                     ${venue.sports.map(sport => `<span class="tag">${esc(sport.name)}</span>`).join('')}
                     <span class="tag neutral">${SURFACES[venue.surface] ?? esc(venue.surface)}</span>
-                    <span class="tag neutral">${venue.indoor ? 'Kryté' : 'Venkovní'}</span>
-                    <span class="tag neutral">až ${venue.capacity} osob</span>
+                    <span class="tag neutral">${venue.indoor ? 'Indoor' : 'Outdoor'}</span>
+                    <span class="tag neutral">up to ${venue.capacity} people</span>
                 </div>
-                <h2 style="margin-top:1.25rem">Obsazenost <span class="muted" data-day></span></h2>
+                <h2 class="section-title">Equipment for rent</h2>
+                ${venue.equipment.length ? `
+                <div class="tags">
+                    ${venue.equipment.map(item =>
+                        `<span class="tag neutral">${esc(item.name)} · ${formatPrice(item.rentalPrice)}</span>`).join('')}
+                </div>` : '<p class="muted">This venue does not offer any equipment.</p>'}
+                <h2 class="section-title">Availability <span class="muted" data-day></span></h2>
                 <div data-availability></div>
             </section>
             <section class="card">
-                <h2>Nová rezervace</h2>
+                <h2>New reservation</h2>
                 <div data-booking></div>
             </section>
         </div>`;
@@ -40,7 +46,7 @@ export async function renderVenueDetail(container, id) {
     async function loadAvailability(date) {
         try {
             const data = await api.venues.availability(venue.id, date);
-            container.querySelector('[data-day]').textContent = `· ${date.split('-').reverse().join('. ')}`;
+            container.querySelector('[data-day]').textContent = `· ${date.split('-').reverse().join('/')}`;
             availability.innerHTML = timeline(data);
         } catch (error) {
             reportError(error);
@@ -49,19 +55,18 @@ export async function renderVenueDetail(container, id) {
 
     if (!session.isLoggedIn) {
         booking.innerHTML = `
-            <p class="muted">Pro vytvoření rezervace se nejprve přihlaste.</p>
-            <a class="button" href="#/login">Přihlásit se</a>`;
+            <p class="muted">Log in to create a reservation.</p>
+            <a class="button" href="#/login">Log in</a>`;
         await loadAvailability(today());
         return;
     }
 
     const form = reservationForm({
         venue,
-        equipment,
-        submitLabel: 'Zarezervovat',
+        submitLabel: 'Book',
         onSubmit: async payload => {
             const created = await api.reservations.create(payload);
-            toast(`Rezervace vytvořena · ${formatPrice(created.totalPrice)}`);
+            toast(`Reservation created · ${formatPrice(created.totalPrice)}`);
             location.hash = '#/reservations';
         },
     });
@@ -74,7 +79,7 @@ export async function renderVenueDetail(container, id) {
     await loadAvailability(form.elements.date.value);
 }
 
-/** Časová osa dne: zelená = volno, červená = obsazeno. */
+/** Timeline of the day: green = free, red = occupied. */
 function timeline(data) {
     const toMinutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
     const open = toMinutes(data.opensAt);
@@ -86,14 +91,14 @@ function timeline(data) {
                      title="${formatTime(slot.from)}–${formatTime(slot.to)}"></div>`;
     }).join('');
     const list = data.occupied.length
-        ? `Obsazeno: ${data.occupied.map(slot => `${formatTime(slot.from)}–${formatTime(slot.to)}`).join(', ')}`
-        : 'Celý den je volný.';
+        ? `Occupied: ${data.occupied.map(slot => `${formatTime(slot.from)}–${formatTime(slot.to)}`).join(', ')}`
+        : 'The whole day is free.';
     return `
         <div class="timeline">${segments}</div>
         <div class="timeline-scale"><span>${formatTime(data.opensAt)}</span><span>${formatTime(data.closesAt)}</span></div>
         <p class="muted" style="margin-top:.5rem">${list}</p>
         <div class="legend">
-            <span><i style="background:var(--accent-soft);border:1px solid #b9d8c6"></i>volno</span>
-            <span><i style="background:#d9695f"></i>obsazeno</span>
+            <span><i style="background:var(--accent-soft);border:1px solid #b9d8c6"></i>free</span>
+            <span><i style="background:#d9695f"></i>occupied</span>
         </div>`;
 }

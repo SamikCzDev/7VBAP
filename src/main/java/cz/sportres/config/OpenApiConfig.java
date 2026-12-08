@@ -11,8 +11,8 @@ import org.springframework.context.annotation.Configuration;
         title = "Sportres API",
         version = "1.0",
         description = """
-                REST API pro rezervace sportovišť. Token získáte přes POST /api/auth/login \
-                a vložíte ho tlačítkem Authorize."""))
+                REST API for booking sports venues. Obtain a token from POST /api/auth/login \
+                and paste it using the Authorize button."""))
 @SecurityScheme(
         name = OpenApiConfig.BEARER_AUTH,
         type = SecuritySchemeType.HTTP,

@@ -33,8 +33,8 @@ class ReservationPriceCalculatorTest {
     @Test
     void addsEquipmentRentalPerPiece() {
         List<EquipmentOrder> orders = List.of(
-                new EquipmentOrder(new Equipment("Raketa", new BigDecimal("60.00"), 10), 2),
-                new EquipmentOrder(new Equipment("Míč", new BigDecimal("30.00"), 10), 1));
+                new EquipmentOrder(new Equipment("Racket", new BigDecimal("60.00"), 10), 2),
+                new EquipmentOrder(new Equipment("Ball", new BigDecimal("30.00"), 10), 1));
 
         BigDecimal price = calculator.calculate(venue("300.00"), START, START.plusHours(1), orders);
 

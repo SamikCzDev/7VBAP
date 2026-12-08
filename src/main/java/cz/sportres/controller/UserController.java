@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
-@Tag(name = "Uživatelé")
+@Tag(name = "Users")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class UserController {
 
@@ -30,13 +30,13 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    @Operation(summary = "Profil přihlášeného uživatele")
+    @Operation(summary = "Profile of the authenticated user")
     public UserResponse me() {
         return userService.findById(currentUserProvider.get().id());
     }
 
     @GetMapping
-    @Operation(summary = "Stránkovaný seznam uživatelů (jen ADMIN)")
+    @Operation(summary = "Paginated list of users (ADMIN only)")
     public PageResponse<UserResponse> list(@ParameterObject @PageableDefault(sort = "email") Pageable pageable) {
         return PageResponse.from(userService.findAll(pageable));
     }

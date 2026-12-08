@@ -9,7 +9,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 
-/** Vazební entita M:N mezi rezervací a vybavením, nese počet půjčených kusů. */
+/** M:N join entity between a reservation and equipment; carries the rented quantity. */
 @Entity
 @Table(name = "reservation_equipment")
 public class ReservationEquipment {
@@ -41,7 +41,7 @@ public class ReservationEquipment {
         this.quantity = quantity;
     }
 
-    /** Porovnává podle id, protože líně načtená vazba může být proxy objekt. */
+    /** Compares by id because a lazily loaded association may be a proxy object. */
     boolean refersTo(Equipment other) {
         return equipment.getId().equals(other.getId());
     }

@@ -1,5 +1,5 @@
 package cz.sportres.domain;
 
-/** Požadovaný počet kusů jednoho vybavení v rámci rezervace. */
+/** The requested quantity of one piece of equipment within a reservation. */
 public record EquipmentOrder(Equipment equipment, int quantity) {
 }

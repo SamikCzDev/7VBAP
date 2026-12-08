@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface ReservationService {
 
-    /** Správce vidí všechny rezervace, běžný uživatel jen své. */
+    /** An administrator sees all reservations, a regular user only their own. */
     Page<ReservationResponse> findAll(String filter, Pageable pageable, CurrentUser currentUser);
 
     ReservationResponse findById(Long id, CurrentUser currentUser);
@@ -17,6 +17,6 @@ public interface ReservationService {
 
     ReservationResponse update(Long id, ReservationRequest request, CurrentUser currentUser);
 
-    /** Rezervaci zruší (stav CANCELLED); záznam zůstává v historii. */
+    /** Cancels the reservation (status CANCELLED); the record stays in history. */
     void cancel(Long id, CurrentUser currentUser);
 }

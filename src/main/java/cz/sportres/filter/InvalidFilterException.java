@@ -1,6 +1,6 @@
 package cz.sportres.filter;
 
-/** Výraz v parametru {@code filter} nelze zpracovat (syntaxe, neznámé pole, nekompatibilní hodnota). */
+/** The {@code filter} expression cannot be processed (syntax, unknown field, incompatible value). */
 public class InvalidFilterException extends RuntimeException {
 
     public InvalidFilterException(String message) {

@@ -7,21 +7,21 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public record ReservationRequest(
-        @NotNull(message = "Sportoviště je povinné")
+        @NotNull(message = "Venue is required")
         Long venueId,
 
-        @NotNull(message = "Začátek je povinný")
+        @NotNull(message = "Start time is required")
         LocalDateTime startTime,
 
-        @NotNull(message = "Konec je povinný")
+        @NotNull(message = "End time is required")
         LocalDateTime endTime,
 
-        @Size(max = 500, message = "Poznámka může mít nejvýše 500 znaků")
+        @Size(max = 500, message = "Note must be at most 500 characters long")
         String note,
 
-        List<@NotNull(message = "Položka vybavení nesmí být prázdná") @Valid ReservationItemRequest> equipment) {
+        List<@NotNull(message = "Equipment item must not be null") @Valid ReservationItemRequest> equipment) {
 
-    /** Vybavení je nepovinné; chybějící seznam znamená rezervaci bez vybavení. */
+    /** Equipment is optional; a missing list means a reservation without equipment. */
     public ReservationRequest {
         equipment = equipment == null ? List.of() : equipment;
     }

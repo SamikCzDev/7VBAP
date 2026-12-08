@@ -13,39 +13,46 @@ import java.time.LocalTime;
 import java.util.Set;
 
 public record VenueRequest(
-        @NotBlank(message = "Název je povinný")
-        @Size(max = 120, message = "Název může mít nejvýše 120 znaků")
+        @NotBlank(message = "Name is required")
+        @Size(max = 120, message = "Name must be at most 120 characters long")
         String name,
 
-        @NotBlank(message = "Adresa je povinná")
-        @Size(max = 200, message = "Adresa může mít nejvýše 200 znaků")
+        @NotBlank(message = "Address is required")
+        @Size(max = 200, message = "Address must be at most 200 characters long")
         String address,
 
-        @NotBlank(message = "Město je povinné")
-        @Size(max = 80, message = "Město může mít nejvýše 80 znaků")
+        @NotBlank(message = "City is required")
+        @Size(max = 80, message = "City must be at most 80 characters long")
         String city,
 
-        @NotNull(message = "Povrch je povinný")
+        @NotNull(message = "Surface is required")
         SurfaceType surface,
 
-        @NotNull(message = "Údaj, zda je sportoviště kryté, je povinný")
+        @NotNull(message = "Indoor flag is required")
         Boolean indoor,
 
-        @NotNull(message = "Kapacita je povinná")
-        @Min(value = 1, message = "Kapacita musí být alespoň 1")
+        @NotNull(message = "Capacity is required")
+        @Min(value = 1, message = "Capacity must be at least 1")
         Integer capacity,
 
-        @NotNull(message = "Cena za hodinu je povinná")
-        @DecimalMin(value = "0.00", message = "Cena za hodinu nesmí být záporná")
-        @Digits(integer = 8, fraction = 2, message = "Cena může mít nejvýše 8 celých a 2 desetinná místa")
+        @NotNull(message = "Hourly price is required")
+        @DecimalMin(value = "0.00", message = "Hourly price must not be negative")
+        @Digits(integer = 8, fraction = 2, message = "Price may have at most 8 integer and 2 fraction digits")
         BigDecimal hourlyPrice,
 
-        @NotNull(message = "Začátek otevírací doby je povinný")
+        @NotNull(message = "Opening time is required")
         LocalTime opensAt,
 
-        @NotNull(message = "Konec otevírací doby je povinný")
+        @NotNull(message = "Closing time is required")
         LocalTime closesAt,
 
-        @NotEmpty(message = "Sportoviště musí mít alespoň jeden sport")
-        Set<@NotNull(message = "Id sportu nesmí být prázdné") Long> sportIds) {
+        @NotEmpty(message = "Venue must have at least one sport")
+        Set<@NotNull(message = "Sport id must not be null") Long> sportIds,
+
+        Set<@NotNull(message = "Equipment id must not be null") Long> equipmentIds) {
+
+    /** Equipment is optional; a missing list means the venue offers none. */
+    public VenueRequest {
+        equipmentIds = equipmentIds == null ? Set.of() : equipmentIds;
+    }
 }

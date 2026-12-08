@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/reservations")
-@Tag(name = "Rezervace")
+@Tag(name = "Reservations")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class ReservationController {
 
@@ -44,10 +44,10 @@ public class ReservationController {
     }
 
     @GetMapping
-    @Operation(summary = "Stránkovaný seznam rezervací (uživatel vidí své, ADMIN všechny)")
+    @Operation(summary = "Paginated list of reservations (users see their own, ADMIN sees all)")
     public PageResponse<ReservationResponse> list(
             @Parameter(description = VenueController.FILTER_DESCRIPTION + """
-                     Pole: id, status, startTime, endTime, totalPrice, venueId, venueName, city, \
+                     Fields: id, status, startTime, endTime, totalPrice, venueId, venueName, city, \
                     userEmail, equipment (cv).""",
                     example = "status eq CONFIRMED AND startTime ge 2027-01-01T00:00")
             @RequestParam(required = false) String filter,
@@ -57,27 +57,27 @@ public class ReservationController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Detail rezervace")
+    @Operation(summary = "Reservation detail")
     public ReservationResponse get(@PathVariable Long id) {
         return reservationService.findById(id, currentUserProvider.get());
     }
 
     @PostMapping
-    @Operation(summary = "Vytvoření rezervace; 409 při kolizi termínu nebo nedostatku vybavení")
+    @Operation(summary = "Create a reservation; 409 on a time collision or insufficient equipment")
     public ResponseEntity<ReservationResponse> create(@Valid @RequestBody ReservationRequest request) {
         ReservationResponse created = reservationService.create(request, currentUserProvider.get());
         return ResponseEntity.created(Locations.ofCreated(created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Změna termínu, sportoviště, poznámky a vybavení rezervace")
+    @Operation(summary = "Change the time, venue, note and equipment of a reservation")
     public ReservationResponse update(@PathVariable Long id, @Valid @RequestBody ReservationRequest request) {
         return reservationService.update(id, request, currentUserProvider.get());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Zrušení rezervace; záznam zůstává v historii ve stavu CANCELLED")
+    @Operation(summary = "Cancel a reservation; the record stays in history with status CANCELLED")
     public void cancel(@PathVariable Long id) {
         reservationService.cancel(id, currentUserProvider.get());
     }

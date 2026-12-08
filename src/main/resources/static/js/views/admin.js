@@ -5,16 +5,16 @@ import { reservationTable } from './reservations.js';
 const PAGE_SIZE = 10;
 
 const TABS = {
-    venues: { label: 'Sportoviště', render: venuesTab },
-    sports: { label: 'Sporty', render: sportsTab },
-    equipment: { label: 'Vybavení', render: equipmentTab },
-    reservations: { label: 'Rezervace', render: reservationsTab },
-    users: { label: 'Uživatelé', render: usersTab },
+    venues: { label: 'Venues', render: venuesTab },
+    sports: { label: 'Sports', render: sportsTab },
+    equipment: { label: 'Equipment', render: equipmentTab },
+    reservations: { label: 'Reservations', render: reservationsTab },
+    users: { label: 'Users', render: usersTab },
 };
 
 export async function renderAdmin(container) {
     container.innerHTML = `
-        <div class="page-head"><h1>Administrace</h1></div>
+        <div class="page-head"><h1>Administration</h1></div>
         <div class="tabs" role="tablist">
             ${Object.entries(TABS).map(([key, tab]) =>
                 `<button role="tab" data-tab="${key}">${tab.label}</button>`).join('')}
@@ -41,21 +41,21 @@ export async function renderAdmin(container) {
     await show('venues');
 }
 
-/** Potvrdí a provede smazání; chybu (např. 409) ukáže jako toast. */
+/** Confirms and performs a deletion; an error (e.g. 409) is shown as a toast. */
 async function confirmDelete(label, remove, reload) {
-    if (!confirm(`Opravdu smazat „${label}“?`)) {
+    if (!confirm(`Really delete "${label}"?`)) {
         return;
     }
     try {
         await remove();
-        toast('Smazáno');
+        toast('Deleted');
         await reload();
     } catch (error) {
         reportError(error);
     }
 }
 
-/** Napojí tlačítka s data-action na obsluhu; záznam se dohledá podle data-id. */
+/** Wires buttons carrying data-action to handlers; the record is looked up by data-id. */
 function bindRowActions(element, items, handlers) {
     element.addEventListener('click', event => {
         const button = event.target.closest('button[data-action]');
@@ -67,14 +67,22 @@ function bindRowActions(element, items, handlers) {
 
 const rowActions = id => `
     <td class="actions">
-        <button class="secondary small" data-action="edit" data-id="${id}">Upravit</button>
-        <button class="danger small" data-action="delete" data-id="${id}">Smazat</button>
+        <button class="secondary small" data-action="edit" data-id="${id}">Edit</button>
+        <button class="danger small" data-action="delete" data-id="${id}">Delete</button>
     </td>`;
 
-// ---------- sportoviště ----------
+/** Checkboxes for choosing several records (sports or equipment of a venue). */
+const checkboxes = (name, items, selectedIds) => `
+    <div class="checks">
+        ${items.map(item => `
+            <label><input type="checkbox" name="${name}" value="${item.id}"
+                ${selectedIds.has(item.id) ? 'checked' : ''}>${esc(item.name)}</label>`).join('')}
+    </div>`;
+
+// ---------- venues ----------
 
 async function venuesTab(panel) {
-    const sports = await api.sports.list();
+    const [sports, equipment] = await Promise.all([api.sports.list(), api.equipment.list()]);
 
     async function load(page = 0) {
         const data = await api.venues.page({ page, size: PAGE_SIZE, sort: 'name,asc' });
@@ -83,25 +91,26 @@ async function venuesTab(panel) {
         card.className = 'card table-wrap';
         card.innerHTML = `
             <div class="form-actions" style="margin-bottom:.5rem">
-                <button data-new>+ Nové sportoviště</button>
+                <button data-new>+ New venue</button>
             </div>
             <table>
-                <thead><tr><th>Název</th><th>Město</th><th>Sporty</th><th>Povrch</th>
-                    <th>Otevřeno</th><th class="num">Cena / h</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>City</th><th>Sports</th><th>Equipment for rent</th>
+                    <th>Open</th><th class="num">Price / h</th><th></th></tr></thead>
                 <tbody>${data.content.map(venue => `
                     <tr>
-                        <td>${esc(venue.name)}</td>
+                        <td>${esc(venue.name)}<br>
+                            <span class="muted">${SURFACES[venue.surface] ?? esc(venue.surface)}</span></td>
                         <td>${esc(venue.city)}</td>
                         <td>${venue.sports.map(sport => esc(sport.name)).join(', ')}</td>
-                        <td>${SURFACES[venue.surface] ?? esc(venue.surface)}</td>
+                        <td>${venue.equipment.map(item => esc(item.name)).join(', ') || '–'}</td>
                         <td class="nowrap">${formatTime(venue.opensAt)}–${formatTime(venue.closesAt)}</td>
-                        <td class="num">${formatPrice(venue.hourlyPrice)}</td>
+                        <td class="num nowrap">${formatPrice(venue.hourlyPrice)}</td>
                         ${rowActions(venue.id)}
                     </tr>`).join('')}</tbody>
             </table>`;
-        card.querySelector('[data-new]').addEventListener('click', () => venueDialog(null, sports, reload));
+        card.querySelector('[data-new]').addEventListener('click', () => venueDialog(null, sports, equipment, reload));
         bindRowActions(card, data.content, {
-            edit: venue => venueDialog(venue, sports, reload),
+            edit: venue => venueDialog(venue, sports, equipment, reload),
             delete: venue => confirmDelete(venue.name, () => api.venues.remove(venue.id), reload),
         });
         panel.replaceChildren(card, pagination(data, nextPage => load(nextPage).catch(reportError)));
@@ -110,43 +119,46 @@ async function venuesTab(panel) {
     await load();
 }
 
-function venueDialog(venue, sports, reload) {
-    const selected = new Set((venue?.sports ?? []).map(sport => sport.id));
+function venueDialog(venue, sports, equipment, reload) {
+    const selectedSports = new Set((venue?.sports ?? []).map(sport => sport.id));
+    const selectedEquipment = new Set((venue?.equipment ?? []).map(item => item.id));
     formDialog({
-        title: venue ? 'Úprava sportoviště' : 'Nové sportoviště',
+        title: venue ? 'Edit venue' : 'New venue',
         fields: `
-            <label>Název <input name="name" value="${esc(venue?.name)}"></label>
+            <label>Name <input name="name" value="${esc(venue?.name)}"></label>
             <div class="form-row">
-                <label>Adresa <input name="address" value="${esc(venue?.address)}"></label>
-                <label>Město <input name="city" value="${esc(venue?.city)}"></label>
+                <label>Address <input name="address" value="${esc(venue?.address)}"></label>
+                <label>City <input name="city" value="${esc(venue?.city)}"></label>
             </div>
             <div class="form-row">
-                <label>Povrch
+                <label>Surface
                     <select name="surface">
                         ${Object.entries(SURFACES).map(([value, label]) =>
                             `<option value="${value}" ${venue?.surface === value ? 'selected' : ''}>${label}</option>`).join('')}
                     </select>
                 </label>
-                <label>Kapacita <input name="capacity" type="number" min="1" value="${venue?.capacity ?? ''}"></label>
-                <label>Cena / h <input name="hourlyPrice" type="number" min="0" step="0.01" value="${venue?.hourlyPrice ?? ''}"></label>
+                <label>Capacity <input name="capacity" type="number" min="1" value="${venue?.capacity ?? ''}"></label>
+                <label>Price / h <input name="hourlyPrice" type="number" min="0" step="0.01" value="${venue?.hourlyPrice ?? ''}"></label>
             </div>
             <div class="form-row">
-                <label>Otevírá <input name="opensAt" type="time" value="${venue ? formatTime(venue.opensAt) : '08:00'}"></label>
-                <label>Zavírá <input name="closesAt" type="time" value="${venue ? formatTime(venue.closesAt) : '20:00'}"></label>
-                <label>Typ
+                <label>Opens at <input name="opensAt" type="time" value="${venue ? formatTime(venue.opensAt) : '08:00'}"></label>
+                <label>Closes at <input name="closesAt" type="time" value="${venue ? formatTime(venue.closesAt) : '20:00'}"></label>
+                <label>Type
                     <select name="indoor">
-                        <option value="true" ${venue?.indoor ? 'selected' : ''}>Kryté</option>
-                        <option value="false" ${venue && !venue.indoor ? 'selected' : ''}>Venkovní</option>
+                        <option value="true" ${venue?.indoor ? 'selected' : ''}>Indoor</option>
+                        <option value="false" ${venue && !venue.indoor ? 'selected' : ''}>Outdoor</option>
                     </select>
                 </label>
             </div>
             <div class="field" data-field="sportIds">
-                <label>Sporty</label>
-                <div class="checks">
-                    ${sports.map(sport => `
-                        <label><input type="checkbox" name="sportIds" value="${sport.id}"
-                            ${selected.has(sport.id) ? 'checked' : ''}>${esc(sport.name)}</label>`).join('')}
-                </div>
+                <label>Sports</label>
+                ${checkboxes('sportIds', sports, selectedSports)}
+            </div>
+            <div class="field" data-field="equipmentIds">
+                <label>Equipment for rent at this venue</label>
+                ${equipment.length
+                    ? checkboxes('equipmentIds', equipment, selectedEquipment)
+                    : '<div class="muted">No equipment exists yet – add some on the Equipment tab.</div>'}
             </div>`,
         onSubmit: async data => {
             const number = name => (data.get(name) === '' ? null : Number(data.get(name)));
@@ -161,23 +173,24 @@ function venueDialog(venue, sports, reload) {
                 opensAt: data.get('opensAt') || null,
                 closesAt: data.get('closesAt') || null,
                 sportIds: data.getAll('sportIds').map(Number),
+                equipmentIds: data.getAll('equipmentIds').map(Number),
             };
             await (venue ? api.venues.update(venue.id, payload) : api.venues.create(payload));
-            toast('Sportoviště uloženo');
+            toast('Venue saved');
             await reload();
         },
     });
 }
 
-// ---------- číselníky: sporty a vybavení ----------
+// ---------- catalogs: sports and equipment ----------
 
 async function sportsTab(panel) {
     await catalogTab(panel, {
         resource: api.sports,
-        newLabel: '+ Nový sport',
-        columns: [{ title: 'Název', cell: sport => esc(sport.name) }],
-        dialogTitle: sport => (sport ? 'Úprava sportu' : 'Nový sport'),
-        fields: sport => `<label>Název <input name="name" value="${esc(sport?.name)}"></label>`,
+        newLabel: '+ New sport',
+        columns: [{ title: 'Name', cell: sport => esc(sport.name) }],
+        dialogTitle: sport => (sport ? 'Edit sport' : 'New sport'),
+        fields: sport => `<label>Name <input name="name" value="${esc(sport?.name)}"></label>`,
         toPayload: data => ({ name: data.get('name') }),
     });
 }
@@ -185,18 +198,18 @@ async function sportsTab(panel) {
 async function equipmentTab(panel) {
     await catalogTab(panel, {
         resource: api.equipment,
-        newLabel: '+ Nové vybavení',
+        newLabel: '+ New equipment',
         columns: [
-            { title: 'Název', cell: item => esc(item.name) },
-            { title: 'Půjčovné / ks', cell: item => formatPrice(item.rentalPrice), numeric: true },
-            { title: 'Kusů celkem', cell: item => item.totalQuantity, numeric: true },
+            { title: 'Name', cell: item => esc(item.name) },
+            { title: 'Rental / piece', cell: item => formatPrice(item.rentalPrice), numeric: true },
+            { title: 'Pieces in total', cell: item => item.totalQuantity, numeric: true },
         ],
-        dialogTitle: item => (item ? 'Úprava vybavení' : 'Nové vybavení'),
+        dialogTitle: item => (item ? 'Edit equipment' : 'New equipment'),
         fields: item => `
-            <label>Název <input name="name" value="${esc(item?.name)}"></label>
+            <label>Name <input name="name" value="${esc(item?.name)}"></label>
             <div class="form-row">
-                <label>Půjčovné / ks <input name="rentalPrice" type="number" min="0" step="0.01" value="${item?.rentalPrice ?? ''}"></label>
-                <label>Kusů celkem <input name="totalQuantity" type="number" min="0" step="1" value="${item?.totalQuantity ?? ''}"></label>
+                <label>Rental / piece <input name="rentalPrice" type="number" min="0" step="0.01" value="${item?.rentalPrice ?? ''}"></label>
+                <label>Pieces in total <input name="totalQuantity" type="number" min="0" step="1" value="${item?.totalQuantity ?? ''}"></label>
             </div>`,
         toPayload: data => ({
             name: data.get('name'),
@@ -206,7 +219,7 @@ async function equipmentTab(panel) {
     });
 }
 
-/** Obecná správa jednoduchého číselníku (seznam + dialog pro vytvoření a úpravu). */
+/** Generic management of a simple catalog (a list plus a dialog for creating and editing). */
 async function catalogTab(panel, { resource, newLabel, columns, dialogTitle, fields, toPayload }) {
     async function load() {
         const items = await resource.list();
@@ -216,7 +229,7 @@ async function catalogTab(panel, { resource, newLabel, columns, dialogTitle, fie
             fields: fields(item),
             onSubmit: async data => {
                 await (item ? resource.update(item.id, toPayload(data)) : resource.create(toPayload(data)));
-                toast('Uloženo');
+                toast('Saved');
                 await reload();
             },
         });
@@ -247,19 +260,19 @@ async function catalogTab(panel, { resource, newLabel, columns, dialogTitle, fie
     await load();
 }
 
-// ---------- všechny rezervace ----------
+// ---------- all reservations ----------
 
 async function reservationsTab(panel) {
     panel.innerHTML = `
         <form class="card filters" novalidate>
-            <label>Výraz filtru
+            <label>Filter expression
                 <input name="filter" class="mono" spellcheck="false"
                        placeholder="status eq CONFIRMED AND (city eq 'Ostrava' OR totalPrice gt 1000)">
             </label>
             <div class="form-actions">
-                <span class="muted spacer">Pole: id, status, startTime, endTime, totalPrice, venueId, venueName,
+                <span class="muted spacer">Fields: id, status, startTime, endTime, totalPrice, venueId, venueName,
                     city, userEmail, equipment (cv)</span>
-                <button type="submit">Filtrovat</button>
+                <button type="submit">Filter</button>
             </div>
         </form>
         <div data-results></div>`;
@@ -286,7 +299,7 @@ async function reservationsTab(panel) {
     await load();
 }
 
-// ---------- uživatelé ----------
+// ---------- users ----------
 
 async function usersTab(panel) {
     async function load(page = 0) {
@@ -295,7 +308,7 @@ async function usersTab(panel) {
         card.className = 'card table-wrap';
         card.innerHTML = `
             <table>
-                <thead><tr><th>E-mail</th><th>Jméno</th><th>Role</th></tr></thead>
+                <thead><tr><th>E-mail</th><th>Name</th><th>Role</th></tr></thead>
                 <tbody>${data.content.map(user => `
                     <tr>
                         <td>${esc(user.email)}</td>

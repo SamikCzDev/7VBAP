@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 
 class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
 
-    /** Den dostatečně v budoucnosti, aby testy nezávisely na aktuálním čase. */
+    /** A day far enough in the future so the tests do not depend on the current time. */
     private static final LocalDate DAY = LocalDate.now().plusDays(30);
 
     private Venue court;
@@ -33,10 +33,12 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
 
     @BeforeEach
     void setUpCatalog() {
-        court = createVenue("Antukový kurt", "Ostrava", "300.00", SurfaceType.CLAY, false, createSport("Tenis"));
-        hall = createVenue("Hala", "Opava", "900.00", SurfaceType.PARQUET, true, createSport("Florbal"));
-        racket = createEquipment("Raketa", "60.00", 4);
-        otherUser = createUser("jiny@test.cz", Role.USER);
+        court = createVenue("Clay Court", "Ostrava", "300.00", SurfaceType.CLAY, false, createSport("Tennis"));
+        hall = createVenue("Hall", "Opava", "900.00", SurfaceType.PARQUET, true, createSport("Floorball"));
+        racket = createEquipment("Racket", "60.00", 4);
+        offer(court, racket);
+        offer(hall, racket);
+        otherUser = createUser("other@test.cz", Role.USER);
     }
 
     @Test
@@ -45,12 +47,12 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
                         reservationJson(court, "10:00", "11:30", racket, 2)).with(as(user)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status", is("CONFIRMED")))
-                .andExpect(jsonPath("$.venueName", is("Antukový kurt")))
+                .andExpect(jsonPath("$.venueName", is("Clay Court")))
                 .andExpect(jsonPath("$.userEmail", is("user@test.cz")))
-                // 1,5 h × 300 + 2 × 60
+                // 1.5 h x 300 + 2 x 60
                 .andExpect(jsonPath("$.totalPrice", is(570.00)))
                 .andExpect(jsonPath("$.equipment", hasSize(1)))
-                .andExpect(jsonPath("$.equipment[0].equipmentName", is("Raketa")))
+                .andExpect(jsonPath("$.equipment[0].equipmentName", is("Racket")))
                 .andExpect(jsonPath("$.equipment[0].quantity", is(2)));
     }
 
@@ -67,7 +69,7 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
         mockMvc.perform(json(post("/api/reservations"), reservationJson(court, "11:00", "13:00"))
                         .with(as(otherUser)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail", containsString("obsazené")));
+                .andExpect(jsonPath("$.detail", containsString("already booked")));
     }
 
     @Test
@@ -88,11 +90,21 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
                         reservationJson(court, "10:00", "11:00", racket, 3)).with(as(user)))
                 .andExpect(status().isCreated());
 
-        // souběžně na jiném sportovišti zbývá jen 1 kus ze 4
+        // at the same time only 1 of 4 pieces is left for another venue
         mockMvc.perform(json(post("/api/reservations"),
                         reservationJson(hall, "10:30", "11:30", racket, 2)).with(as(otherUser)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail", containsString("volných: 1")));
+                .andExpect(jsonPath("$.detail", containsString("available: 1")));
+    }
+
+    @Test
+    void equipmentNotOfferedByVenueReturns400() throws Exception {
+        Equipment paddle = createEquipment("Paddle", "20.00", 5);
+
+        mockMvc.perform(json(post("/api/reservations"),
+                        reservationJson(court, "10:00", "11:00", paddle, 1)).with(as(user)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.equipment", containsString("not offered by venue")));
     }
 
     @Test
@@ -154,7 +166,7 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
         createReservation(otherUser, court, "12:00", "13:00");
 
         mockMvc.perform(get("/api/reservations")
-                        .param("filter", "userEmail eq 'jiny@test.cz' OR id gt 0").with(as(user)))
+                        .param("filter", "userEmail eq 'other@test.cz' OR id gt 0").with(as(user)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements", is(0)));
     }
@@ -171,7 +183,7 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
                 .andExpect(jsonPath("$.totalElements", is(1)));
 
         mockMvc.perform(get("/api/reservations")
-                        .param("filter", "equipment cv 'Raketa'")
+                        .param("filter", "equipment cv 'Racket'")
                         .param("sort", "startTime,asc").with(as(user)))
                 .andExpect(jsonPath("$.content[*].status", contains("CANCELLED", "CONFIRMED")));
 
@@ -198,10 +210,11 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
 
     @Test
     void updateReschedulesAndReplacesEquipment() throws Exception {
-        Equipment ball = createEquipment("Míč", "30.00", 5);
+        Equipment ball = createEquipment("Ball", "30.00", 5);
+        offer(hall, racket, ball);
         long id = createReservation(user, court, "10:00", "11:00", racket, 2);
 
-        // posun do částečně stejného času nesmí kolidovat sám se sebou
+        // moving to a partly overlapping time must not collide with itself
         mockMvc.perform(json(put("/api/reservations/{id}", id),
                         reservationJson(court, "10:30", "12:30", racket, 1)).with(as(user)))
                 .andExpect(status().isOk())
@@ -211,9 +224,9 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
         mockMvc.perform(json(put("/api/reservations/{id}", id),
                         reservationJson(hall, "10:00", "11:00", ball, 3)).with(as(user)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.venueName", is("Hala")))
+                .andExpect(jsonPath("$.venueName", is("Hall")))
                 .andExpect(jsonPath("$.totalPrice", is(990.00)))
-                .andExpect(jsonPath("$.equipment[*].equipmentName", contains("Míč")));
+                .andExpect(jsonPath("$.equipment[*].equipmentName", contains("Ball")));
     }
 
     @Test
@@ -264,7 +277,7 @@ class ReservationApiIntegrationTest extends AbstractApiIntegrationTest {
                 .andExpect(jsonPath("$.occupied", hasSize(1)))
                 .andExpect(jsonPath("$.occupied[0].from", is("10:00:00")));
 
-        mockMvc.perform(get("/api/venues/{id}/availability", court.getId()).param("date", "neni-datum"))
+        mockMvc.perform(get("/api/venues/{id}/availability", court.getId()).param("date", "not-a-date"))
                 .andExpect(status().isBadRequest());
     }
 

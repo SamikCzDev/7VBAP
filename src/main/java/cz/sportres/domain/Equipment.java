@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
-/** Vybavení, které si lze půjčit k rezervaci (rakety, míče...). */
+/** Equipment that can be rented with a reservation (rackets, balls...). */
 @Entity
 @Table(name = "equipment")
 public class Equipment {
@@ -20,7 +20,7 @@ public class Equipment {
     @Column(nullable = false, unique = true, length = 80)
     private String name;
 
-    /** Cena za půjčení jednoho kusu na jednu rezervaci. */
+    /** Price of renting one piece for one reservation. */
     @Column(name = "rental_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal rentalPrice;
 

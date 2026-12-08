@@ -15,6 +15,15 @@ CREATE TABLE sport (
     CONSTRAINT uq_sport_name UNIQUE (name)
 );
 
+CREATE TABLE equipment (
+    id             BIGINT         NOT NULL AUTO_INCREMENT,
+    name           VARCHAR(80)    NOT NULL,
+    rental_price   DECIMAL(10, 2) NOT NULL,
+    total_quantity INT            NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_equipment_name UNIQUE (name)
+);
+
 CREATE TABLE venue (
     id           BIGINT         NOT NULL AUTO_INCREMENT,
     name         VARCHAR(120)   NOT NULL,
@@ -32,7 +41,7 @@ CREATE TABLE venue (
 
 CREATE INDEX ix_venue_city ON venue (city);
 
--- M:N sportoviště <-> sport
+-- M:N venue <-> sport
 CREATE TABLE venue_sport (
     venue_id BIGINT NOT NULL,
     sport_id BIGINT NOT NULL,
@@ -41,13 +50,13 @@ CREATE TABLE venue_sport (
     CONSTRAINT fk_venue_sport_sport FOREIGN KEY (sport_id) REFERENCES sport (id)
 );
 
-CREATE TABLE equipment (
-    id             BIGINT         NOT NULL AUTO_INCREMENT,
-    name           VARCHAR(80)    NOT NULL,
-    rental_price   DECIMAL(10, 2) NOT NULL,
-    total_quantity INT            NOT NULL,
-    PRIMARY KEY (id),
-    CONSTRAINT uq_equipment_name UNIQUE (name)
+-- M:N venue <-> equipment: which equipment can be rented at which venue
+CREATE TABLE venue_equipment (
+    venue_id     BIGINT NOT NULL,
+    equipment_id BIGINT NOT NULL,
+    PRIMARY KEY (venue_id, equipment_id),
+    CONSTRAINT fk_venue_equipment_venue FOREIGN KEY (venue_id) REFERENCES venue (id) ON DELETE CASCADE,
+    CONSTRAINT fk_venue_equipment_equipment FOREIGN KEY (equipment_id) REFERENCES equipment (id)
 );
 
 CREATE TABLE reservation (
@@ -68,7 +77,7 @@ CREATE TABLE reservation (
 
 CREATE INDEX ix_reservation_venue_time ON reservation (venue_id, start_time, end_time);
 
--- M:N rezervace <-> vybavení s atributem (počet kusů)
+-- M:N reservation <-> equipment with an attribute (rented quantity)
 CREATE TABLE reservation_equipment (
     reservation_id BIGINT NOT NULL,
     equipment_id   BIGINT NOT NULL,

@@ -2,8 +2,8 @@ spring:
   application:
     name: sportres
   datasource:
-    # Databázi a účet připraví skript db/setup.sql. Ovladač se volí podle URL:
-    # jdbc:mariadb://... pro MariaDB, jdbc:mysql://... pro MySQL (oba jsou součástí projektu).
+    # The database and account are created by db/setup.sql. The driver is chosen by the URL:
+    # jdbc:mariadb://... for MariaDB, jdbc:mysql://... for MySQL (both are bundled).
     url: ${DB_URL:jdbc:mariadb://localhost:3306/sportres}
     username: ${DB_USER:sportres}
     password: ${DB_PASSWORD:sportres}
@@ -22,7 +22,7 @@ spring:
 
 app:
   jwt:
-    # Výchozí hodnota je jen pro lokální vývoj, v produkci nastavte proměnnou JWT_SECRET (min. 32 znaků).
+    # The default is for local development only; set JWT_SECRET (min. 32 characters) in production.
     secret: ${JWT_SECRET:local-development-secret-0123456789abcdef}
     expiration: 8h
   seed-demo-users: true

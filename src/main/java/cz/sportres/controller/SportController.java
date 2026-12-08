@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/sports")
-@Tag(name = "Sporty")
+@Tag(name = "Sports")
 public class SportController {
 
     private final SportService sportService;
@@ -33,19 +33,19 @@ public class SportController {
     }
 
     @GetMapping
-    @Operation(summary = "Seznam sportů")
+    @Operation(summary = "List of sports")
     public List<SportResponse> list() {
         return sportService.findAll();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Detail sportu")
+    @Operation(summary = "Sport detail")
     public SportResponse get(@PathVariable Long id) {
         return sportService.findById(id);
     }
 
     @PostMapping
-    @Operation(summary = "Vytvoření sportu (jen ADMIN)")
+    @Operation(summary = "Create a sport (ADMIN only)")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public ResponseEntity<SportResponse> create(@Valid @RequestBody SportRequest request) {
         SportResponse created = sportService.create(request);
@@ -53,7 +53,7 @@ public class SportController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Úprava sportu (jen ADMIN)")
+    @Operation(summary = "Update a sport (ADMIN only)")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public SportResponse update(@PathVariable Long id, @Valid @RequestBody SportRequest request) {
         return sportService.update(id, request);
@@ -61,7 +61,7 @@ public class SportController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Smazání sportu (jen ADMIN); 409, pokud je přiřazen ke sportovišti")
+    @Operation(summary = "Delete a sport (ADMIN only); 409 if it is assigned to a venue")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public void delete(@PathVariable Long id) {
         sportService.delete(id);

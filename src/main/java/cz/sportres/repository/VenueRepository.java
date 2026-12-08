@@ -13,9 +13,11 @@ public interface VenueRepository extends JpaRepository<Venue, Long>, JpaSpecific
 
     boolean existsBySportsId(Long sportId);
 
+    boolean existsByEquipmentId(Long equipmentId);
+
     /**
-     * Načte sportoviště se zámkem řádku. Souběžné rezervace stejného sportoviště se tím
-     * serializují, takže kontrola kolize termínů nemůže proběhnout dvakrát nad stejnými daty.
+     * Loads the venue with a row lock. Concurrent bookings of the same venue are thereby
+     * serialized, so the overlap check can never run twice over the same data.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Venue v where v.id = :id")

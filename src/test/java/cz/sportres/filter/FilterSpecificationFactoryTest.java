@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Ověřuje kontroly, které proběhnou už při sestavení specifikace (bez databáze). */
+/** Verifies the checks performed while the specification is built (no database needed). */
 class FilterSpecificationFactoryTest {
 
     private static final FilterableFields FIELDS = FilterableFields.builder()
@@ -24,13 +24,13 @@ class FilterSpecificationFactoryTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "name eq 'Hala'",
+            "name eq 'Hall'",
             "price ge 100.50 AND price lt 900",
             "indoor eq true",
             "surface in (CLAY, 'GRASS')",
             "surface eq clay",
             "name ct 'hal' OR name sw 'Ten'",
-            "sports cv 'Tenis'"
+            "sports cv 'Tennis'"
     })
     void acceptsValidFilter(String filter) {
         assertThatCode(() -> factory.create(filter, FIELDS)).doesNotThrowAnyException();
@@ -46,7 +46,7 @@ class FilterSpecificationFactoryTest {
     void rejectsFieldOutsideWhitelist() {
         assertThatThrownBy(() -> factory.create("passwordHash eq 'x'", FIELDS))
                 .isInstanceOf(InvalidFilterException.class)
-                .hasMessageContaining("Neznámé pole 'passwordHash'");
+                .hasMessageContaining("Unknown field 'passwordHash'");
     }
 
     @ParameterizedTest
@@ -58,7 +58,7 @@ class FilterSpecificationFactoryTest {
     void rejectsValueOfWrongType(String filter) {
         assertThatThrownBy(() -> factory.create(filter, FIELDS))
                 .isInstanceOf(InvalidFilterException.class)
-                .hasMessageContaining("není platná pro pole");
+                .hasMessageContaining("is not valid for field");
     }
 
     @ParameterizedTest
@@ -67,11 +67,11 @@ class FilterSpecificationFactoryTest {
             "indoor gt true",
             "surface lt CLAY",
             "name cv 'x'",
-            "sports eq 'Tenis'"
+            "sports eq 'Tennis'"
     })
     void rejectsOperatorIncompatibleWithField(String filter) {
         assertThatThrownBy(() -> factory.create(filter, FIELDS))
                 .isInstanceOf(InvalidFilterException.class)
-                .hasMessageContaining("nelze použít s polem");
+                .hasMessageContaining("cannot be used with field");
     }
 }

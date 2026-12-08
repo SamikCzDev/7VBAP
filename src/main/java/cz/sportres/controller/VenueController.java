@@ -31,12 +31,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/venues")
-@Tag(name = "Sportoviště")
+@Tag(name = "Venues")
 public class VenueController {
 
     static final String FILTER_DESCRIPTION = """
-            Pokročilý filtr. Operátory: eq, ne, gt, ge, lt, le, in, ct, sw, cv; \
-            spojky AND a OR, závorky pro prioritu.""";
+            Advanced filter. Operators: eq, ne, gt, ge, lt, le, in, ct, sw, cv; \
+            combine with AND and OR, use parentheses for precedence.""";
 
     private final VenueService venueService;
 
@@ -45,25 +45,25 @@ public class VenueController {
     }
 
     @GetMapping
-    @Operation(summary = "Stránkovaný seznam sportovišť s filtrem a řazením")
+    @Operation(summary = "Paginated list of venues with filtering and sorting")
     public PageResponse<VenueResponse> list(
             @Parameter(description = FILTER_DESCRIPTION + """
-                     Pole: id, name, address, city, surface, indoor, capacity, hourlyPrice, \
-                    opensAt, closesAt, sports (cv).""",
-                    example = "(city eq 'Ostrava' OR city eq 'Opava') AND hourlyPrice le 500 AND sports cv 'Tenis'")
+                     Fields: id, name, address, city, surface, indoor, capacity, hourlyPrice, \
+                    opensAt, closesAt, sports (cv), equipment (cv).""",
+                    example = "(city eq 'Ostrava' OR city eq 'Opava') AND hourlyPrice le 500 AND sports cv 'Tennis'")
             @RequestParam(required = false) String filter,
             @ParameterObject @PageableDefault(sort = "name") Pageable pageable) {
         return PageResponse.from(venueService.findAll(filter, pageable));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Detail sportoviště")
+    @Operation(summary = "Venue detail")
     public VenueResponse get(@PathVariable Long id) {
         return venueService.findById(id);
     }
 
     @GetMapping("/{id}/availability")
-    @Operation(summary = "Obsazené časy sportoviště v daném dni")
+    @Operation(summary = "Occupied time slots of the venue on the given day")
     public VenueAvailabilityResponse availability(
             @PathVariable Long id,
             @Parameter(example = "2027-01-15")
@@ -72,7 +72,7 @@ public class VenueController {
     }
 
     @PostMapping
-    @Operation(summary = "Vytvoření sportoviště včetně přiřazení sportů (jen ADMIN)")
+    @Operation(summary = "Create a venue including its sports and equipment (ADMIN only)")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public ResponseEntity<VenueResponse> create(@Valid @RequestBody VenueRequest request) {
         VenueResponse created = venueService.create(request);
@@ -80,7 +80,7 @@ public class VenueController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Úprava sportoviště a jeho sportů (jen ADMIN)")
+    @Operation(summary = "Update a venue, its sports and equipment (ADMIN only)")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public VenueResponse update(@PathVariable Long id, @Valid @RequestBody VenueRequest request) {
         return venueService.update(id, request);
@@ -88,7 +88,7 @@ public class VenueController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Smazání sportoviště (jen ADMIN); 409, pokud k němu existují rezervace")
+    @Operation(summary = "Delete a venue (ADMIN only); 409 if it has reservations")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public void delete(@PathVariable Long id) {
         venueService.delete(id);

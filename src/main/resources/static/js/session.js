@@ -1,4 +1,4 @@
-// Přihlášený uživatel a jeho JWT; drží se v localStorage, aby přežil obnovení stránky.
+// The signed-in user and their JWT; kept in localStorage so it survives a page reload.
 const STORAGE_KEY = 'sportres.session';
 const listeners = new Set();
 
@@ -26,7 +26,7 @@ export const session = {
     get isAdmin() {
         return current?.user.role === 'ADMIN';
     },
-    /** @param authResponse odpověď z /api/auth/login nebo /register */
+    /** @param authResponse response of /api/auth/login or /register */
     start(authResponse) {
         current = {
             token: authResponse.token,

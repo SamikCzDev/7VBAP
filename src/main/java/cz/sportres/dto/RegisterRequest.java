@@ -5,16 +5,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
-        @NotBlank(message = "E-mail je povinný")
-        @Email(message = "E-mail nemá platný formát")
-        @Size(max = 255, message = "E-mail může mít nejvýše 255 znaků")
+        @NotBlank(message = "E-mail is required")
+        @Email(message = "E-mail is not valid")
+        @Size(max = 255, message = "E-mail must be at most 255 characters long")
         String email,
 
-        @NotBlank(message = "Heslo je povinné")
-        @Size(min = 8, max = 72, message = "Heslo musí mít 8 až 72 znaků")
+        @NotBlank(message = "Password is required")
+        @Size(min = 8, max = 72, message = "Password must be 8 to 72 characters long")
         String password,
 
-        @NotBlank(message = "Jméno je povinné")
-        @Size(max = 100, message = "Jméno může mít nejvýše 100 znaků")
+        @NotBlank(message = "Full name is required")
+        @Size(max = 100, message = "Full name must be at most 100 characters long")
         String fullName) {
 }

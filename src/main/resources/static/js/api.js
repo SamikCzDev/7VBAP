@@ -1,9 +1,9 @@
 import { session } from './session.js';
 
-/** Chyba vrácená API ve formátu RFC 7807 (ProblemDetail). */
+/** An error returned by the API in the RFC 7807 format (ProblemDetail). */
 export class ApiError extends Error {
     constructor(status, problem) {
-        super(problem?.detail || problem?.title || `Požadavek selhal (HTTP ${status})`);
+        super(problem?.detail || problem?.title || `Request failed (HTTP ${status})`);
         this.status = status;
         this.fieldErrors = problem?.errors ?? {};
     }
@@ -29,14 +29,14 @@ async function request(method, path, body) {
     const data = await response.json().catch(() => null);
     if (!response.ok) {
         if (response.status === 401 && session.isLoggedIn) {
-            session.end(); // token vypršel nebo je neplatný
+            session.end(); // the token expired or is invalid
         }
         throw new ApiError(response.status, data);
     }
     return data;
 }
 
-/** Sestaví query string a vynechá prázdné hodnoty. */
+/** Builds a query string, skipping empty values. */
 function query(params) {
     const search = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {

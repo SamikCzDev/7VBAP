@@ -23,9 +23,10 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Jediné místo, kde se výjimky převádějí na HTTP odpovědi. Všechny chyby mají formát
- * RFC 7807 ({@code application/problem+json}); chyby validace navíc nesou mapu {@code errors}
- * (pole -> zpráva). Standardní chyby Spring MVC (405, 415, chybějící parametr...) řeší předek.
+ * The single place where exceptions are turned into HTTP responses. All errors use the
+ * RFC 7807 format ({@code application/problem+json}); validation errors additionally carry an
+ * {@code errors} map (field -> message). Standard Spring MVC errors (405, 415, missing
+ * parameter...) are handled by the parent class.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -45,9 +46,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException exception) {
-        log.warn("Porušení integrity dat: {}", exception.getMostSpecificCause().getMessage());
+        log.warn("Data integrity violation: {}", exception.getMostSpecificCause().getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "Operaci nelze provést, protože by porušila integritu dat");
+                "The operation would violate data integrity");
     }
 
     @ExceptionHandler(InvalidRequestException.class)
@@ -60,14 +61,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidFilterException.class)
     public ProblemDetail handleInvalidFilter(InvalidFilterException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        problem.setTitle("Neplatný filtr");
+        problem.setTitle("Invalid filter");
         return problem;
     }
 
     @ExceptionHandler(PropertyReferenceException.class)
     public ProblemDetail handleUnknownSortProperty(PropertyReferenceException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Podle pole '" + exception.getPropertyName() + "' nelze řadit");
+                "Cannot sort by '" + exception.getPropertyName() + "'");
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
@@ -78,7 +79,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ProblemDetail> handleUnauthenticated(AuthenticationException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,
-                "Pro tuto operaci je nutné přihlášení platným tokenem");
+                "A valid authentication token is required");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
                 .body(problem);
@@ -88,14 +89,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleForbidden(RuntimeException exception) {
         String detail = exception instanceof ForbiddenOperationException
                 ? exception.getMessage()
-                : "K této operaci nemáte oprávnění";
+                : "You are not allowed to perform this operation";
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, detail);
     }
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception exception) {
-        log.error("Neočekávaná chyba", exception);
-        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Neočekávaná chyba serveru");
+        log.error("Unexpected error", exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
     }
 
     @Override
@@ -106,7 +107,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         for (FieldError error : exception.getBindingResult().getFieldErrors()) {
             errors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Požadavek obsahuje neplatná data");
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "The request contains invalid data");
         problem.setProperty(ERRORS_PROPERTY, errors);
         return handleExceptionInternal(exception, problem, headers, status, request);
     }
@@ -116,7 +117,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpMessageNotReadableException exception, HttpHeaders headers, HttpStatusCode status,
             WebRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status,
-                "Tělo požadavku chybí nebo není platný JSON odpovídající očekávané struktuře");
+                "The request body is missing or is not valid JSON of the expected structure");
         return handleExceptionInternal(exception, problem, headers, status, request);
     }
 }

@@ -6,9 +6,9 @@ record Token(Type type, String text, int position) {
         LEFT_PAREN,
         RIGHT_PAREN,
         COMMA,
-        /** Řetězec v apostrofech. */
+        /** A single-quoted string. */
         STRING,
-        /** Název pole, operátor, klíčové slovo nebo hodnota bez apostrofů. */
+        /** A field name, operator, keyword or unquoted value. */
         WORD,
         END
     }

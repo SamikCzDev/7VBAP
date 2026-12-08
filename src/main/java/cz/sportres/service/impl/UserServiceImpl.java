@@ -26,7 +26,7 @@ public class UserServiceImpl implements UserService {
     public UserResponse findById(Long id) {
         return userRepository.findById(id)
                 .map(userMapper::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Uživatel", id));
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
     @Override

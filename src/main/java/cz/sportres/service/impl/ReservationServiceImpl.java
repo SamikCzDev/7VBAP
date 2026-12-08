@@ -11,6 +11,7 @@ import cz.sportres.dto.ReservationRequest;
 import cz.sportres.dto.ReservationResponse;
 import cz.sportres.exception.ConflictException;
 import cz.sportres.exception.ForbiddenOperationException;
+import cz.sportres.exception.InvalidRequestException;
 import cz.sportres.exception.ResourceNotFoundException;
 import cz.sportres.filter.FilterSpecificationFactory;
 import cz.sportres.filter.FilterableFields;
@@ -100,7 +101,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Transactional
     public ReservationResponse create(ReservationRequest request, CurrentUser currentUser) {
         AppUser owner = userRepository.findById(currentUser.id())
-                .orElseThrow(() -> new ResourceNotFoundException("Uživatel", currentUser.id()));
+                .orElseThrow(() -> new ResourceNotFoundException("User", currentUser.id()));
         Reservation reservation = new Reservation(owner, LocalDateTime.now(clock));
         apply(request, reservation);
         return reservationMapper.toResponse(reservationRepository.save(reservation));
@@ -128,11 +129,12 @@ public class ReservationServiceImpl implements ReservationService {
 
     private void apply(ReservationRequest request, Reservation reservation) {
         Venue venue = venueRepository.findByIdForUpdate(request.venueId())
-                .orElseThrow(() -> new ResourceNotFoundException("Sportoviště", request.venueId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Venue", request.venueId()));
         LocalDateTime start = request.startTime();
         LocalDateTime end = request.endTime();
         List<EquipmentOrder> orders = toOrders(request.equipment());
 
+        requireOfferedByVenue(venue, orders);
         validator.validateTimeRange(venue, start, end);
         validator.ensureVenueIsFree(venue, start, end, reservation.getId());
         orders.forEach(order -> validator.ensureEquipmentIsAvailable(order, start, end, reservation.getId()));
@@ -143,7 +145,7 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.setTotalPrice(priceCalculator.calculate(venue, start, end, orders));
     }
 
-    /** Opakované položky stejného vybavení sečte do jedné. */
+    /** Merges repeated items of the same equipment into one. */
     private List<EquipmentOrder> toOrders(List<ReservationItemRequest> items) {
         Map<Long, Integer> quantities = new LinkedHashMap<>();
         items.forEach(item -> quantities.merge(item.equipmentId(), item.quantity(), Integer::sum));
@@ -152,25 +154,36 @@ public class ReservationServiceImpl implements ReservationService {
                 .toList();
     }
 
+    private static void requireOfferedByVenue(Venue venue, List<EquipmentOrder> orders) {
+        orders.stream()
+                .map(EquipmentOrder::equipment)
+                .filter(equipment -> !venue.offers(equipment))
+                .findFirst()
+                .ifPresent(equipment -> {
+                    throw new InvalidRequestException("equipment", "Equipment '" + equipment.getName()
+                            + "' is not offered by venue '" + venue.getName() + "'");
+                });
+    }
+
     private Equipment getEquipment(Long id) {
-        return equipmentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Vybavení", id));
+        return equipmentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Equipment", id));
     }
 
     private Reservation getAccessibleReservation(Long id, CurrentUser currentUser) {
         Reservation reservation = reservationRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Rezervace", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Reservation", id));
         if (!currentUser.isAdmin() && !reservation.isOwnedBy(currentUser.id())) {
-            throw new ForbiddenOperationException("K cizí rezervaci nemáte přístup");
+            throw new ForbiddenOperationException("You cannot access another user's reservation");
         }
         return reservation;
     }
 
     private void requireModifiable(Reservation reservation) {
         if (reservation.isCancelled()) {
-            throw new ConflictException("Zrušenou rezervaci nelze měnit");
+            throw new ConflictException("A cancelled reservation cannot be changed");
         }
         if (!reservation.getStartTime().isAfter(LocalDateTime.now(clock))) {
-            throw new ConflictException("Rezervaci, která už začala nebo proběhla, nelze měnit ani rušit");
+            throw new ConflictException("A reservation that has already started cannot be changed or cancelled");
         }
     }
 

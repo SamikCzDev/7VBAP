@@ -1,6 +1,6 @@
 package cz.sportres.exception;
 
-/** Požadavek je platný, ale koliduje s aktuálním stavem dat (HTTP 409). */
+/** The request is valid but conflicts with the current state of the data (HTTP 409). */
 public class ConflictException extends RuntimeException {
 
     public ConflictException(String message) {

@@ -13,8 +13,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 /**
- * Překládá textový filtr na JPA {@link Specification}. Názvy polí, operátory i hodnoty se
- * ověřují už při sestavení, takže chybný filtr skončí výjimkou dřív, než se spustí dotaz.
+ * Translates a textual filter into a JPA {@link Specification}. Field names, operators and
+ * values are checked while the specification is built, so an invalid filter fails before any
+ * query is executed.
  */
 @Component
 public class FilterSpecificationFactory {
@@ -65,7 +66,7 @@ public class FilterSpecificationFactory {
         }
         if (!compatible) {
             throw new InvalidFilterException(
-                    "Operátor '" + operator.symbol() + "' nelze použít s polem '" + field.name() + "'");
+                    "Operator '" + operator.symbol() + "' cannot be used with field '" + field.name() + "'");
         }
     }
 
@@ -84,11 +85,11 @@ public class FilterSpecificationFactory {
             case IN -> path.in(values);
             case CT -> like(path, "%" + escapeLike(value) + "%", builder);
             case SW -> like(path, escapeLike(value) + "%", builder);
-            case CV -> throw new IllegalStateException("Operátor cv se vyhodnocuje nad kolekcí");
+            case CV -> throw new IllegalStateException("The cv operator is evaluated against a collection");
         };
     }
 
-    /** {@code EXISTS} poddotaz: nezdvojuje řádky výsledku a funguje i uvnitř OR. */
+    /** An {@code EXISTS} subquery: it does not duplicate result rows and works inside OR as well. */
     private static <T> Predicate collectionContains(Root<T> root, CriteriaQuery<?> query,
                                                     CriteriaBuilder builder, FilterField field, Object value) {
         Subquery<Integer> subquery = query.subquery(Integer.class);

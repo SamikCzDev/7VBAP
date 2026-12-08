@@ -9,6 +9,6 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "app.jwt")
 public record JwtProperties(
-        @NotNull @Size(min = 32, message = "musí mít alespoň 32 znaků (HS256)") String secret,
+        @NotNull @Size(min = 32, message = "must be at least 32 characters long (HS256)") String secret,
         @NotNull Duration expiration) {
 }

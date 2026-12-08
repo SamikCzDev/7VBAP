@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-/** Obsazenost sportoviště v jednom dni: otevírací doba a již zarezervované intervaly. */
+/** Occupancy of a venue on one day: opening hours and the intervals already booked. */
 public record VenueAvailabilityResponse(
         Long venueId,
         LocalDate date,

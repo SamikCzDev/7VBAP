@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** Cena rezervace = poměrná část hodinové sazby sportoviště + půjčovné za vybavení. */
+/** Reservation price = proportional part of the venue's hourly rate + equipment rental. */
 @Component
 public class ReservationPriceCalculator {
 

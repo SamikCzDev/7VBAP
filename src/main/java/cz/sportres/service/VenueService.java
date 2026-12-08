@@ -10,7 +10,7 @@ import org.springframework.data.domain.Pageable;
 public interface VenueService {
 
     /**
-     * @param filter výraz pokročilého filtru, může být {@code null}
+     * @param filter advanced filter expression, may be {@code null}
      */
     Page<VenueResponse> findAll(String filter, Pageable pageable);
 

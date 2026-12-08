@@ -3,7 +3,7 @@ package cz.sportres.filter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Rozdělí text filtru na tokeny. */
+/** Splits the filter text into tokens. */
 final class FilterLexer {
 
     private static final char QUOTE = '\'';
@@ -37,7 +37,7 @@ final class FilterLexer {
         return tokens;
     }
 
-    /** Řetězec v apostrofech; apostrof uvnitř se zapisuje zdvojeně ({@code 'O''Neil'}). */
+    /** A single-quoted string; a quote inside is written doubled ({@code 'O''Neil'}). */
     private Token readString() {
         int start = position++;
         StringBuilder text = new StringBuilder();
@@ -52,7 +52,7 @@ final class FilterLexer {
                 return new Token(Token.Type.STRING, text.toString(), start);
             }
         }
-        throw new InvalidFilterException("Neukončený řetězec začínající na pozici " + start);
+        throw new InvalidFilterException("Unterminated string starting at position " + start);
     }
 
     private Token readWord() {

@@ -17,25 +17,25 @@ class AuthApiIntegrationTest extends AbstractApiIntegrationTest {
     @Test
     void registerCreatesUserAndReturnsToken() throws Exception {
         mockMvc.perform(json(post("/api/auth/register"), """
-                        {"email": "Novy@Test.cz", "password": "tajneheslo1", "fullName": "Nový Uživatel"}"""))
+                        {"email": "New@Test.cz", "password": "secretpass1", "fullName": "New User"}"""))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token", not(emptyOrNullString())))
                 .andExpect(jsonPath("$.tokenType", is("Bearer")))
-                .andExpect(jsonPath("$.user.email", is("novy@test.cz")))
+                .andExpect(jsonPath("$.user.email", is("new@test.cz")))
                 .andExpect(jsonPath("$.user.role", is("USER")));
     }
 
     @Test
     void registerWithExistingEmailReturns409() throws Exception {
         mockMvc.perform(json(post("/api/auth/register"), """
-                        {"email": "user@test.cz", "password": "tajneheslo1", "fullName": "Duplicitní"}"""))
+                        {"email": "user@test.cz", "password": "secretpass1", "fullName": "Duplicate"}"""))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void registerWithInvalidPayloadReturns400WithFieldErrors() throws Exception {
         mockMvc.perform(json(post("/api/auth/register"), """
-                        {"email": "neni-email", "password": "123"}"""))
+                        {"email": "not-an-email", "password": "123"}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status", is(400)))
                 .andExpect(jsonPath("$.errors.email").exists())
@@ -65,7 +65,7 @@ class AuthApiIntegrationTest extends AbstractApiIntegrationTest {
     @Test
     void loginWithWrongPasswordReturns401() throws Exception {
         mockMvc.perform(json(post("/api/auth/login"), """
-                        {"email": "user@test.cz", "password": "spatne-heslo"}"""))
+                        {"email": "user@test.cz", "password": "wrong-password"}"""))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -79,7 +79,7 @@ class AuthApiIntegrationTest extends AbstractApiIntegrationTest {
 
     @Test
     void protectedEndpointWithInvalidTokenReturns401() throws Exception {
-        mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer neplatny.token.xyz"))
+        mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer invalid.token.xyz"))
                 .andExpect(status().isUnauthorized());
     }
 

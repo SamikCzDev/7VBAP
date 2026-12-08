@@ -1,50 +1,49 @@
 import { clearFormErrors, esc, formatPrice, formatTime, showFormErrors, today } from './ui.js';
 
 /**
- * Formulář rezervace sdílený pro vytvoření i úpravu.
+ * Reservation form shared by creating and editing.
  *
- * @param venue       sportoviště, pro které se rezervuje (kvůli ceně a otevírací době)
- * @param equipment   nabídka vybavení
- * @param reservation upravovaná rezervace, nebo null pro novou
- * @param onSubmit    async funkce, která dostane tělo požadavku pro API
+ * @param venue       the venue being booked; its price, opening hours and offered equipment are used
+ * @param reservation the reservation being edited, or null for a new one
+ * @param onSubmit    async function receiving the request body for the API
  */
-export function reservationForm({ venue, equipment, reservation = null, submitLabel, onSubmit }) {
+export function reservationForm({ venue, reservation = null, submitLabel, onSubmit }) {
     const rented = new Map((reservation?.equipment ?? []).map(item => [item.equipmentId, item.quantity]));
     const form = document.createElement('form');
     form.className = 'form';
     form.noValidate = true;
     form.innerHTML = `
         <div class="form-row">
-            <label>Datum
+            <label>Date
                 <input type="date" name="date" required min="${today()}"
                        value="${reservation ? reservation.startTime.split('T')[0] : today()}">
             </label>
-            <label>Od
+            <label>From
                 <input type="time" name="from" data-field="startTime" required step="1800"
                        value="${reservation ? formatTime(reservation.startTime) : formatTime(venue.opensAt)}">
             </label>
-            <label>Do
+            <label>To
                 <input type="time" name="to" data-field="endTime" required step="1800"
                        value="${reservation ? formatTime(reservation.endTime) : ''}">
             </label>
         </div>
-        ${equipment.length ? `
-        <div class="field">
-            <label>Vybavení k zapůjčení (ks)</label>
+        <div class="field" data-field="equipment">
+            <label>Equipment for rent (pieces)</label>
+            ${venue.equipment.length ? `
             <div class="form-row">
-                ${equipment.map(item => `
+                ${venue.equipment.map(item => `
                     <label>${esc(item.name)} <span class="muted">· ${formatPrice(item.rentalPrice)}</span>
                         <input type="number" min="0" max="${item.totalQuantity}" step="1"
                                data-equipment="${item.id}" data-price="${item.rentalPrice}"
                                value="${rented.get(item.id) ?? 0}">
                     </label>`).join('')}
-            </div>
-        </div>` : ''}
-        <label>Poznámka
+            </div>` : '<div class="muted">This venue does not offer any equipment.</div>'}
+        </div>
+        <label>Note
             <textarea name="note" maxlength="500">${esc(reservation?.note)}</textarea>
         </label>
         <div class="venue-meta">
-            <span class="muted">Otevřeno ${formatTime(venue.opensAt)}–${formatTime(venue.closesAt)}</span>
+            <span class="muted">Open ${formatTime(venue.opensAt)}–${formatTime(venue.closesAt)}</span>
             <span class="price" data-price-preview></span>
         </div>
         <div class="form-error" role="alert"></div>
@@ -72,7 +71,7 @@ export function reservationForm({ venue, equipment, reservation = null, submitLa
         clearFormErrors(form);
         const { date, from, to, note } = form.elements;
         if (!date.value || !from.value || !to.value) {
-            showFormErrors(form, { message: 'Vyplňte datum a čas od–do.' });
+            showFormErrors(form, { message: 'Fill in the date and the from/to times.' });
             return;
         }
         const payload = {

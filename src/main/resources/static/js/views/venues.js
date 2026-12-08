@@ -3,58 +3,59 @@ import { SURFACES, esc, formatPrice, formatTime, pagination, quote, reportError 
 
 const PAGE_SIZE = 6;
 const SORTS = {
-    'name,asc': 'Název A–Z',
-    'hourlyPrice,asc': 'Nejlevnější',
-    'hourlyPrice,desc': 'Nejdražší',
-    'capacity,desc': 'Největší kapacita',
-    'city,asc': 'Město A–Z',
+    'name,asc': 'Name A–Z',
+    'hourlyPrice,asc': 'Cheapest first',
+    'hourlyPrice,desc': 'Most expensive first',
+    'capacity,desc': 'Largest capacity',
+    'city,asc': 'City A–Z',
 };
 
 export async function renderVenues(container) {
-    const sports = await api.sports.list();
+    const [sports, equipment] = await Promise.all([api.sports.list(), api.equipment.list()]);
+    const options = items => items.map(item => `<option>${esc(item.name)}</option>`).join('');
 
     container.innerHTML = `
         <div class="page-head">
             <div>
-                <h1>Sportoviště</h1>
-                <p class="muted">Vyberte si hřiště, kurt nebo halu a zarezervujte si termín.</p>
+                <h1>Venues</h1>
+                <p class="muted">Pick a court, pitch or hall and book a time slot.</p>
             </div>
         </div>
         <form class="card filters" novalidate>
             <div class="form-row">
-                <label>Město obsahuje
-                    <input name="city" placeholder="např. Ostrava">
+                <label>City contains
+                    <input name="city" placeholder="e.g. Ostrava">
                 </label>
                 <label>Sport
-                    <select name="sport">
-                        <option value="">Všechny</option>
-                        ${sports.map(sport => `<option>${esc(sport.name)}</option>`).join('')}
-                    </select>
+                    <select name="sport"><option value="">Any</option>${options(sports)}</select>
                 </label>
-                <label>Cena do (Kč/h)
+                <label>Equipment for rent
+                    <select name="equipment"><option value="">Any</option>${options(equipment)}</select>
+                </label>
+                <label>Max price (CZK/h)
                     <input name="maxPrice" type="number" min="0" step="10">
                 </label>
-                <label>Typ
+                <label>Type
                     <select name="indoor">
-                        <option value="">Kryté i venkovní</option>
-                        <option value="true">Jen kryté</option>
-                        <option value="false">Jen venkovní</option>
+                        <option value="">Indoor and outdoor</option>
+                        <option value="true">Indoor only</option>
+                        <option value="false">Outdoor only</option>
                     </select>
                 </label>
-                <label>Řazení
+                <label>Sort by
                     <select name="sort">
                         ${Object.entries(SORTS).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
                     </select>
                 </label>
             </div>
-            <label>Vlastní výraz filtru <span class="muted">(volitelné, spojí se s poli výše přes AND)</span>
+            <label>Custom filter expression <span class="muted">(optional, combined with the fields above using AND)</span>
                 <input name="expression" class="mono" spellcheck="false"
                        placeholder="(surface eq CLAY OR surface eq GRASS) AND capacity ge 4">
             </label>
             <div class="form-actions">
                 <span class="filter-expression spacer" data-expression></span>
-                <button type="button" class="secondary" data-reset>Vymazat</button>
-                <button type="submit">Hledat</button>
+                <button type="button" class="secondary" data-reset>Clear</button>
+                <button type="submit">Search</button>
             </div>
         </form>
         <div data-results></div>`;
@@ -65,7 +66,7 @@ export async function renderVenues(container) {
     async function load(page = 0) {
         const filter = buildFilter(form);
         container.querySelector('[data-expression]').textContent =
-            filter ? `filter=${filter}` : 'bez filtru';
+            filter ? `filter=${filter}` : 'no filter';
         try {
             const data = await api.venues.page({ filter, page, size: PAGE_SIZE, sort: form.elements.sort.value });
             results.replaceChildren(venueGrid(data.content), pagination(data, load));
@@ -87,15 +88,18 @@ export async function renderVenues(container) {
     await load();
 }
 
-/** Složí hodnoty formuláře do výrazu pokročilého filtru API. */
+/** Turns the form values into an advanced filter expression of the API. */
 function buildFilter(form) {
-    const { city, sport, maxPrice, indoor, expression } = form.elements;
+    const { city, sport, equipment, maxPrice, indoor, expression } = form.elements;
     const conditions = [];
     if (city.value.trim()) {
         conditions.push(`city ct ${quote(city.value.trim())}`);
     }
     if (sport.value) {
         conditions.push(`sports cv ${quote(sport.value)}`);
+    }
+    if (equipment.value) {
+        conditions.push(`equipment cv ${quote(equipment.value)}`);
     }
     if (maxPrice.value) {
         conditions.push(`hourlyPrice le ${Number(maxPrice.value)}`);
@@ -113,7 +117,7 @@ function venueGrid(venues) {
     const grid = document.createElement('div');
     if (venues.length === 0) {
         grid.className = 'card empty';
-        grid.textContent = 'Filtru neodpovídá žádné sportoviště.';
+        grid.textContent = 'No venue matches the filter.';
         return grid;
     }
     grid.className = 'grid';
@@ -124,10 +128,13 @@ function venueGrid(venues) {
             <div class="tags">
                 ${venue.sports.map(sport => `<span class="tag">${esc(sport.name)}</span>`).join('')}
                 <span class="tag neutral">${SURFACES[venue.surface] ?? esc(venue.surface)}</span>
-                <span class="tag neutral">${venue.indoor ? 'Kryté' : 'Venkovní'}</span>
+                <span class="tag neutral">${venue.indoor ? 'Indoor' : 'Outdoor'}</span>
             </div>
+            <div class="muted small-text">${venue.equipment.length
+                ? `For rent: ${venue.equipment.map(item => esc(item.name)).join(', ')}`
+                : 'No equipment for rent'}</div>
             <div class="venue-meta">
-                <span class="muted">${formatTime(venue.opensAt)}–${formatTime(venue.closesAt)} · až ${venue.capacity} osob</span>
+                <span class="muted">${formatTime(venue.opensAt)}–${formatTime(venue.closesAt)} · up to ${venue.capacity} people</span>
                 <span class="price">${formatPrice(venue.hourlyPrice)} <small>/ h</small></span>
             </div>
         </a>`).join('');

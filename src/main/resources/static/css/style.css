@@ -159,6 +159,8 @@ textarea { resize: vertical; min-height: 4.5rem; }
 .venue-meta { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin-top: auto; padding-top: .5rem; }
 .venue-meta .price { white-space: nowrap; }
 .price { font-size: 1.15rem; font-weight: 700; }
+.small-text { font-size: .85rem; }
+.section-title { margin-top: 1.25rem; }
 .price small { font-weight: 400; color: var(--muted); font-size: .8rem; }
 .tags { display: flex; flex-wrap: wrap; gap: .3rem; }
 .tag {
@@ -187,6 +189,7 @@ th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(-
 th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 td.actions, td.nowrap { white-space: nowrap; text-align: right; }
 td.nowrap { text-align: left; }
+td.num.nowrap { text-align: right; }
 td.num, th.num { text-align: right; }
 tr:last-child td { border-bottom: none; }
 

@@ -1,6 +1,6 @@
 package cz.sportres.exception;
 
-/** Hodnota pole porušuje pravidlo, které nelze ověřit anotací na DTO (HTTP 400). */
+/** A field value breaks a rule that cannot be checked by an annotation on the DTO (HTTP 400). */
 public class InvalidRequestException extends RuntimeException {
 
     private final String field;

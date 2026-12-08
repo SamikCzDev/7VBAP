@@ -9,16 +9,16 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 public record EquipmentRequest(
-        @NotBlank(message = "Název je povinný")
-        @Size(max = 80, message = "Název může mít nejvýše 80 znaků")
+        @NotBlank(message = "Name is required")
+        @Size(max = 80, message = "Name must be at most 80 characters long")
         String name,
 
-        @NotNull(message = "Cena půjčení je povinná")
-        @DecimalMin(value = "0.00", message = "Cena půjčení nesmí být záporná")
-        @Digits(integer = 8, fraction = 2, message = "Cena může mít nejvýše 8 celých a 2 desetinná místa")
+        @NotNull(message = "Rental price is required")
+        @DecimalMin(value = "0.00", message = "Rental price must not be negative")
+        @Digits(integer = 8, fraction = 2, message = "Price may have at most 8 integer and 2 fraction digits")
         BigDecimal rentalPrice,
 
-        @NotNull(message = "Počet kusů je povinný")
-        @Min(value = 0, message = "Počet kusů nesmí být záporný")
+        @NotNull(message = "Quantity is required")
+        @Min(value = 0, message = "Quantity must not be negative")
         Integer totalQuantity) {
 }

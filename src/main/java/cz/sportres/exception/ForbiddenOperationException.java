@@ -1,6 +1,6 @@
 package cz.sportres.exception;
 
-/** Přihlášený uživatel nemá k danému záznamu přístup (HTTP 403). */
+/** The authenticated user may not access the given record (HTTP 403). */
 public class ForbiddenOperationException extends RuntimeException {
 
     public ForbiddenOperationException(String message) {

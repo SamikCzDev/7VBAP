@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Function;
 
-/** Převádí textovou hodnotu z filtru na typ atributu entity. */
+/** Converts a textual filter value to the type of the entity attribute. */
 final class FilterValueConverter {
 
     private static final Map<Class<?>, Function<String, Object>> CONVERTERS = Map.of(
@@ -31,11 +31,11 @@ final class FilterValueConverter {
             }
             Function<String, Object> converter = CONVERTERS.get(field.type());
             if (converter == null) {
-                throw new IllegalStateException("Nepodporovaný typ pole " + field.type().getName());
+                throw new IllegalStateException("Unsupported field type " + field.type().getName());
             }
             return converter.apply(value);
         } catch (IllegalArgumentException | java.time.DateTimeException exception) {
-            throw new InvalidFilterException("Hodnota '" + value + "' není platná pro pole '"
+            throw new InvalidFilterException("Value '" + value + "' is not valid for field '"
                     + field.name() + "' (" + describe(field.type()) + ")");
         }
     }
@@ -59,8 +59,8 @@ final class FilterValueConverter {
 
     private static String describe(Class<?> type) {
         if (type.isEnum()) {
-            return "povolené hodnoty: " + Arrays.toString(type.getEnumConstants());
+            return "allowed values: " + Arrays.toString(type.getEnumConstants());
         }
-        return "očekávaný typ: " + type.getSimpleName();
+        return "expected type: " + type.getSimpleName();
     }
 }

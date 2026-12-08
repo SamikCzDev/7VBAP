@@ -6,8 +6,8 @@ import { renderReservations } from './views/reservations.js';
 import { renderAdmin } from './views/admin.js';
 import { renderLogin } from './views/login.js';
 
-// Jednoduchý router nad location.hash. Funkce redirect vrací cestu, na kterou se má
-// přesměrovat, pokud pohled není pro aktuálního uživatele dostupný.
+// A simple router on top of location.hash. The redirect function returns the path to go to
+// when the view is not available to the current user.
 const routes = [
     { pattern: /^\/$/, render: renderVenues },
     { pattern: /^\/venues\/(\d+)$/, render: renderVenueDetail },
@@ -45,7 +45,7 @@ async function renderRoute() {
         }
         return;
     }
-    app.innerHTML = '<div class="card empty">Stránka nenalezena.</div>';
+    app.innerHTML = '<div class="card empty">Page not found.</div>';
 }
 
 function renderNav() {
@@ -53,14 +53,14 @@ function renderNav() {
     const link = (href, label) =>
         `<a href="#${href}" class="${path === href ? 'active' : ''}">${label}</a>`;
     nav.innerHTML = `
-        ${link('/', 'Sportoviště')}
-        ${session.isLoggedIn ? link('/reservations', 'Moje rezervace') : ''}
-        ${session.isAdmin ? link('/admin', 'Administrace') : ''}
+        ${link('/', 'Venues')}
+        ${session.isLoggedIn ? link('/reservations', 'My reservations') : ''}
+        ${session.isAdmin ? link('/admin', 'Administration') : ''}
         <span class="spacer"></span>
         ${session.isLoggedIn
             ? `<span class="user">${esc(session.user.fullName)}</span>
-               <button class="link" id="logout">Odhlásit</button>`
-            : link('/login', 'Přihlásit se')}`;
+               <button class="link" id="logout">Log out</button>`
+            : link('/login', 'Log in')}`;
     nav.querySelector('#logout')?.addEventListener('click', () => {
         session.end();
         location.hash = '#/';

@@ -1,39 +1,39 @@
-// Sdílené pomocné funkce pro vykreslování.
+// Shared rendering helpers.
 
 export const SURFACES = {
-    CLAY: 'Antuka',
-    HARDCOURT: 'Tvrdý povrch',
-    PARQUET: 'Parkety',
-    SYNTHETIC: 'Umělý povrch',
-    ARTIFICIAL_TURF: 'Umělá tráva',
-    GRASS: 'Tráva',
-    SAND: 'Písek',
-    WATER: 'Voda',
+    CLAY: 'Clay',
+    HARDCOURT: 'Hard court',
+    PARQUET: 'Parquet',
+    SYNTHETIC: 'Synthetic',
+    ARTIFICIAL_TURF: 'Artificial turf',
+    GRASS: 'Grass',
+    SAND: 'Sand',
+    WATER: 'Water',
 };
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
-/** Escapuje text pro bezpečné vložení do HTML šablony. */
+/** Escapes text for safe insertion into an HTML template. */
 export function esc(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => ESCAPES[character]);
 }
 
-const priceFormat = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 2 });
-const dateFormat = new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
+const priceFormat = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const dateFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-export const formatPrice = value => priceFormat.format(value);
+export const formatPrice = value => `${priceFormat.format(value)} CZK`;
 export const formatDate = isoDateTime => dateFormat.format(new Date(isoDateTime));
-/** "08:00:00" nebo "2027-01-15T08:00:00" -> "08:00" */
+/** "08:00:00" or "2027-01-15T08:00:00" -> "08:00" */
 export const formatTime = value => (value.includes('T') ? value.split('T')[1] : value).slice(0, 5);
 
-/** Dnešní datum v místním čase jako YYYY-MM-DD. */
+/** Today's date in local time as YYYY-MM-DD. */
 export function today() {
     const now = new Date();
     const pad = number => String(number).padStart(2, '0');
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Řetězcový literál pro výraz filtru; apostrof se zdvojuje. */
+/** A string literal for a filter expression; a quote is written doubled. */
 export const quote = value => `'${String(value).replace(/'/g, "''")}'`;
 
 export function toast(message, type = 'info') {
@@ -44,15 +44,15 @@ export function toast(message, type = 'info') {
     setTimeout(() => element.remove(), 4500);
 }
 
-/** Ošetří chybu akce mimo formulář. */
+/** Handles an error of an action that is not tied to a form. */
 export function reportError(error) {
     console.error(error);
-    toast(error.message || 'Něco se pokazilo', 'error');
+    toast(error.message || 'Something went wrong', 'error');
 }
 
 /**
- * Zobrazí chyby z API ve formuláři: chyby polí pod příslušný prvek (podle atributu
- * data-field nebo name), ostatní do bloku .form-error.
+ * Shows API errors in a form: field errors go below the matching element (found by the
+ * data-field or name attribute), everything else into the .form-error block.
  */
 export function showFormErrors(form, error) {
     clearFormErrors(form);
@@ -83,7 +83,7 @@ export function clearFormErrors(form) {
     }
 }
 
-/** Ovládání stránkování; onChange dostane číslo nové stránky (od nuly). */
+/** Pagination controls; onChange receives the new page number (zero-based). */
 export function pagination(page, onChange) {
     const element = document.createElement('div');
     element.className = 'pagination';
@@ -91,9 +91,9 @@ export function pagination(page, onChange) {
         return element;
     }
     element.innerHTML = `
-        <button class="secondary small" data-step="-1" ${page.page === 0 ? 'disabled' : ''}>← Předchozí</button>
-        <span class="muted">Strana ${page.page + 1} z ${page.totalPages} · ${page.totalElements} záznamů</span>
-        <button class="secondary small" data-step="1" ${page.page + 1 >= page.totalPages ? 'disabled' : ''}>Další →</button>`;
+        <button class="secondary small" data-step="-1" ${page.page === 0 ? 'disabled' : ''}>← Previous</button>
+        <span class="muted">Page ${page.page + 1} of ${page.totalPages} · ${page.totalElements} records</span>
+        <button class="secondary small" data-step="1" ${page.page + 1 >= page.totalPages ? 'disabled' : ''}>Next →</button>`;
     element.addEventListener('click', event => {
         const step = Number(event.target.dataset.step);
         if (step) {
@@ -103,7 +103,7 @@ export function pagination(page, onChange) {
     return element;
 }
 
-/** Otevře modální dialog s daným obsahem a vrátí jeho element. */
+/** Opens the modal dialog with the given content and returns its element. */
 export function openDialog(content) {
     const dialog = document.getElementById('dialog');
     dialog.replaceChildren();
@@ -121,10 +121,10 @@ export function closeDialog() {
 }
 
 /**
- * Dialog s formulářem. onSubmit dostane FormData; při chybě API se chyby zobrazí
- * ve formuláři a dialog zůstane otevřený.
+ * A dialog with a form. onSubmit receives the FormData; on an API error the errors are shown
+ * in the form and the dialog stays open.
  */
-export function formDialog({ title, fields, submitLabel = 'Uložit', onSubmit }) {
+export function formDialog({ title, fields, submitLabel = 'Save', onSubmit }) {
     const form = document.createElement('form');
     form.className = 'form';
     form.noValidate = true;
@@ -133,7 +133,7 @@ export function formDialog({ title, fields, submitLabel = 'Uložit', onSubmit })
         ${fields}
         <div class="form-error" role="alert"></div>
         <div class="form-actions">
-            <button type="button" class="secondary" data-close>Zrušit</button>
+            <button type="button" class="secondary" data-close>Cancel</button>
             <button type="submit">${esc(submitLabel)}</button>
         </div>`;
     form.querySelector('[data-close]').addEventListener('click', closeDialog);

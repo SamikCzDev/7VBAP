@@ -12,7 +12,7 @@
 	<artifactId>sportres</artifactId>
 	<version>1.0.0</version>
 	<name>sportres</name>
-	<description>REST API pro rezervace sportovišť</description>
+	<description>REST API for booking sports venues</description>
 
 	<properties>
 		<java.version>21</java.version>
@@ -58,7 +58,7 @@
 			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
-		<!-- Druhý ovladač, aby šla aplikace spustit i nad MariaDB (zvolí se podle DB_URL). -->
+		<!-- Second driver so the application also runs on MariaDB (chosen by DB_URL). -->
 		<dependency>
 			<groupId>org.mariadb.jdbc</groupId>
 			<artifactId>mariadb-java-client</artifactId>

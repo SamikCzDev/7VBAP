@@ -78,8 +78,8 @@ public class Reservation {
     }
 
     /**
-     * Nastaví půjčené vybavení. Existující položky se upravují na místě, aby se při uložení
-     * nemazal a znovu nevkládal řádek se stejným složeným klíčem.
+     * Sets the rented equipment. Existing items are updated in place so that saving never
+     * deletes and re-inserts a row with the same composite key.
      */
     public void replaceEquipment(List<EquipmentOrder> orders) {
         items.removeIf(item -> orders.stream().noneMatch(order -> item.refersTo(order.equipment())));

@@ -40,7 +40,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse register(RegisterRequest request) {
         String email = normalizeEmail(request.email());
         if (userRepository.existsByEmail(email)) {
-            throw new ConflictException("Uživatel s e-mailem " + email + " již existuje");
+            throw new ConflictException("A user with e-mail " + email + " already exists");
         }
         AppUser user = userRepository.save(new AppUser(
                 email, passwordEncoder.encode(request.password()), request.fullName().trim(), Role.USER));

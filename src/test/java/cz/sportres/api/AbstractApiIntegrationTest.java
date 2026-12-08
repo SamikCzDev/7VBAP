@@ -29,14 +29,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Základ integračních testů: celá aplikace nad H2, požadavky přes MockMvc včetně
- * bezpečnostních filtrů. Každý test běží v transakci, která se na konci vrátí zpět.
+ * Base of the integration tests: the whole application on H2, requests sent through MockMvc
+ * including the security filters. Each test runs in a transaction that is rolled back.
  */
 @SpringBootTest
 @Transactional
 abstract class AbstractApiIntegrationTest {
 
-    protected static final String PASSWORD = "Heslo12345";
+    protected static final String PASSWORD = "Password12345";
 
     @Autowired
     private WebApplicationContext context;
@@ -68,7 +68,7 @@ abstract class AbstractApiIntegrationTest {
         return userRepository.save(new AppUser(email, passwordEncoder.encode(PASSWORD), "Test " + role, role));
     }
 
-    /** Přidá požadavku hlavičku Authorization s platným tokenem daného uživatele. */
+    /** Adds an Authorization header with a valid token of the given user to the request. */
     protected RequestPostProcessor as(AppUser authenticated) {
         String token = tokenService.issue(authenticated).value();
         return request -> {
@@ -93,7 +93,7 @@ abstract class AbstractApiIntegrationTest {
                                 boolean indoor, Sport... sports) {
         Venue venue = new Venue();
         venue.setName(name);
-        venue.setAddress("Testovací 1");
+        venue.setAddress("Test Street 1");
         venue.setCity(city);
         venue.setSurface(surface);
         venue.setIndoor(indoor);
@@ -102,5 +102,11 @@ abstract class AbstractApiIntegrationTest {
         venue.setOpeningHours(LocalTime.of(8, 0), LocalTime.of(20, 0));
         venue.replaceSports(List.of(sports));
         return venueRepository.save(venue);
+    }
+
+    /** Sets the equipment that can be rented at the venue. */
+    protected void offer(Venue venue, Equipment... equipment) {
+        venue.replaceEquipment(List.of(equipment));
+        venueRepository.save(venue);
     }
 }

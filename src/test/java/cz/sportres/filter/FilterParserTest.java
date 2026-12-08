@@ -98,8 +98,8 @@ class FilterParserTest {
     void errorMessageContainsPosition() {
         assertThatThrownBy(() -> FilterParser.parse("name xx 'a'"))
                 .isInstanceOf(InvalidFilterException.class)
-                .hasMessageContaining("Neznámý operátor 'xx'")
-                .hasMessageContaining("pozice 5");
+                .hasMessageContaining("Unknown operator 'xx'")
+                .hasMessageContaining("position 5");
     }
 
     private static Comparison comparison(String field, String value) {

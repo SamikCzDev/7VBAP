@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/equipment")
-@Tag(name = "Vybavení")
+@Tag(name = "Equipment")
 public class EquipmentController {
 
     private final EquipmentService equipmentService;
@@ -33,19 +33,19 @@ public class EquipmentController {
     }
 
     @GetMapping
-    @Operation(summary = "Seznam vybavení k zapůjčení")
+    @Operation(summary = "List of rentable equipment")
     public List<EquipmentResponse> list() {
         return equipmentService.findAll();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Detail vybavení")
+    @Operation(summary = "Equipment detail")
     public EquipmentResponse get(@PathVariable Long id) {
         return equipmentService.findById(id);
     }
 
     @PostMapping
-    @Operation(summary = "Vytvoření vybavení (jen ADMIN)")
+    @Operation(summary = "Create equipment (ADMIN only)")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public ResponseEntity<EquipmentResponse> create(@Valid @RequestBody EquipmentRequest request) {
         EquipmentResponse created = equipmentService.create(request);
@@ -53,7 +53,7 @@ public class EquipmentController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Úprava vybavení (jen ADMIN)")
+    @Operation(summary = "Update equipment (ADMIN only)")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public EquipmentResponse update(@PathVariable Long id, @Valid @RequestBody EquipmentRequest request) {
         return equipmentService.update(id, request);
@@ -61,7 +61,7 @@ public class EquipmentController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Smazání vybavení (jen ADMIN); 409, pokud je součástí rezervací")
+    @Operation(summary = "Delete equipment (ADMIN only); 409 if it is offered by a venue or used in reservations")
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public void delete(@PathVariable Long id) {
         equipmentService.delete(id);

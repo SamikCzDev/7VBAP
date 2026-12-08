@@ -20,7 +20,7 @@ import java.util.Set;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Sportoviště, které si lze rezervovat po hodinách. */
+/** A sports venue that can be booked by the hour. */
 @Entity
 @Table(name = "venue")
 public class Venue {
@@ -65,8 +65,16 @@ public class Venue {
             inverseJoinColumns = @JoinColumn(name = "sport_id"))
     private Set<Sport> sports = new HashSet<>();
 
+    /** Equipment that can be rented with a reservation of this venue. */
+    @ManyToMany
+    @JoinTable(
+            name = "venue_equipment",
+            joinColumns = @JoinColumn(name = "venue_id"),
+            inverseJoinColumns = @JoinColumn(name = "equipment_id"))
+    private Set<Equipment> equipment = new HashSet<>();
+
     public Venue() {
-        // JPA; hodnoty se nastavují settery
+        // JPA; values are set through setters
     }
 
     public Long getId() {
@@ -149,5 +157,19 @@ public class Venue {
     public void replaceSports(Collection<Sport> newSports) {
         sports.retainAll(newSports);
         sports.addAll(newSports);
+    }
+
+    public Set<Equipment> getEquipment() {
+        return Collections.unmodifiableSet(equipment);
+    }
+
+    public void replaceEquipment(Collection<Equipment> newEquipment) {
+        equipment.retainAll(newEquipment);
+        equipment.addAll(newEquipment);
+    }
+
+    /** Compares by id because a lazily loaded association may be a proxy object. */
+    public boolean offers(Equipment candidate) {
+        return equipment.stream().anyMatch(offered -> offered.getId().equals(candidate.getId()));
     }
 }

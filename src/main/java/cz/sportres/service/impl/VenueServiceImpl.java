@@ -1,5 +1,6 @@
 package cz.sportres.service.impl;
 
+import cz.sportres.domain.Equipment;
 import cz.sportres.domain.Sport;
 import cz.sportres.domain.SurfaceType;
 import cz.sportres.domain.Venue;
@@ -14,6 +15,7 @@ import cz.sportres.filter.FilterSpecificationFactory;
 import cz.sportres.filter.FilterableFields;
 import cz.sportres.mapper.ReservationMapper;
 import cz.sportres.mapper.VenueMapper;
+import cz.sportres.repository.EquipmentRepository;
 import cz.sportres.repository.ReservationRepository;
 import cz.sportres.repository.SportRepository;
 import cz.sportres.repository.VenueRepository;
@@ -44,21 +46,25 @@ public class VenueServiceImpl implements VenueService {
             .field("opensAt", LocalTime.class)
             .field("closesAt", LocalTime.class)
             .collection("sports", "sports.name", String.class)
+            .collection("equipment", "equipment.name", String.class)
             .build();
 
     private final VenueRepository venueRepository;
     private final SportRepository sportRepository;
+    private final EquipmentRepository equipmentRepository;
     private final ReservationRepository reservationRepository;
     private final FilterSpecificationFactory filterFactory;
     private final VenueMapper venueMapper;
     private final ReservationMapper reservationMapper;
 
     public VenueServiceImpl(VenueRepository venueRepository, SportRepository sportRepository,
+                            EquipmentRepository equipmentRepository,
                             ReservationRepository reservationRepository,
                             FilterSpecificationFactory filterFactory, VenueMapper venueMapper,
                             ReservationMapper reservationMapper) {
         this.venueRepository = venueRepository;
         this.sportRepository = sportRepository;
+        this.equipmentRepository = equipmentRepository;
         this.reservationRepository = reservationRepository;
         this.filterFactory = filterFactory;
         this.venueMapper = venueMapper;
@@ -109,14 +115,14 @@ public class VenueServiceImpl implements VenueService {
         Venue venue = getVenue(id);
         if (reservationRepository.existsByVenueId(id)) {
             throw new ConflictException(
-                    "Sportoviště '" + venue.getName() + "' nelze smazat, existují k němu rezervace");
+                    "Venue '" + venue.getName() + "' cannot be deleted, it has reservations");
         }
         venueRepository.delete(venue);
     }
 
     private void apply(VenueRequest request, Venue venue) {
         if (!request.closesAt().isAfter(request.opensAt())) {
-            throw new InvalidRequestException("closesAt", "Konec otevírací doby musí být po jejím začátku");
+            throw new InvalidRequestException("closesAt", "Closing time must be after opening time");
         }
         venue.setName(request.name().trim());
         venue.setAddress(request.address().trim());
@@ -127,6 +133,7 @@ public class VenueServiceImpl implements VenueService {
         venue.setHourlyPrice(request.hourlyPrice());
         venue.setOpeningHours(request.opensAt(), request.closesAt());
         venue.replaceSports(loadSports(request.sportIds()));
+        venue.replaceEquipment(loadEquipment(request.equipmentIds()));
     }
 
     private List<Sport> loadSports(Set<Long> sportIds) {
@@ -139,7 +146,17 @@ public class VenueServiceImpl implements VenueService {
         return sports;
     }
 
+    private List<Equipment> loadEquipment(Set<Long> equipmentIds) {
+        List<Equipment> equipment = equipmentRepository.findAllById(equipmentIds);
+        if (equipment.size() != equipmentIds.size()) {
+            Set<Long> foundIds = Set.copyOf(equipment.stream().map(Equipment::getId).toList());
+            Long missingId = equipmentIds.stream().filter(id -> !foundIds.contains(id)).findFirst().orElseThrow();
+            throw new ResourceNotFoundException("Equipment", missingId);
+        }
+        return equipment;
+    }
+
     private Venue getVenue(Long id) {
-        return venueRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Sportoviště", id));
+        return venueRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Venue", id));
     }
 }

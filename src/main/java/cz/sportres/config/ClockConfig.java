@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ClockConfig {
 
-    /** Hodiny jako bean, aby šel čas v testech nahradit pevnou hodnotou. */
+    /** The clock is a bean so that tests can replace the current time with a fixed value. */
     @Bean
     Clock clock() {
         return Clock.systemDefaultZone();

@@ -16,5 +16,6 @@ public record VenueResponse(
         BigDecimal hourlyPrice,
         LocalTime opensAt,
         LocalTime closesAt,
-        List<SportResponse> sports) {
+        List<SportResponse> sports,
+        List<EquipmentResponse> equipment) {
 }

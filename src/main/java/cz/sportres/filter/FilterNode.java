@@ -2,10 +2,10 @@ package cz.sportres.filter;
 
 import java.util.List;
 
-/** Abstraktní syntaktický strom filtru. */
+/** Abstract syntax tree of a filter. */
 public sealed interface FilterNode {
 
-    /** Porovnání {@code pole operátor hodnota}; operátor {@code in} nese více hodnot. */
+    /** A comparison {@code field operator value}; the {@code in} operator carries several values. */
     record Comparison(String field, FilterOperator operator, List<String> values) implements FilterNode {
 
         public Comparison {
